@@ -72,6 +72,9 @@ Approach A was approved by the user on 2026-11-28.
    - app/src/forwarder/vendor/forwarder.cpp
    - app/src/forwarder/vendor/forwarder_structs.h
    - Keep the MPL-2.0 notice and add a header pointing to the upstream file and commit.
+   - Adapt the public entry point to take the icon JPEG bytes and the LunaNX NRO path;
+     remove the Cemu launcher shortcut, the legacy forwarder cleanup, and the
+     SDL2/turbojpeg icon code.
    - The code builds the program NCA, control NCA (NACP + icon) and meta NCA/CNMT,
      registers content through ncm, updates the ns application record, and rolls back on
      failure.
@@ -120,8 +123,13 @@ Approach A was approved by the user on 2026-11-28.
      HOME menu.
    - While installing, the status line shows "Création du raccourci…".
    - Success and failure are shown in a dialog; details go to the runtime journal.
-   - The action is also reachable from the list layout through the selected game.
-   - French and English strings are added under resources/i18n.
+   - The carousel is the primary entry point. In the list layout the action uses the last
+     focused list game when available; otherwise the entry is hidden.
+   - New strings are added to the kTranslations table in app/src/core/i18n.cpp (French key
+     plus the ten language columns).
+   - Cover download and icon conversion run in brls::async; the ncm/ns installation runs on
+     the UI thread via brls::sync, so libnx services are used from the same thread as the
+     rest of the application.
 
 7. Cover handling:
    - cover_image_cache gains EnsureCachedPosterFile(image_url), returning the cached file
