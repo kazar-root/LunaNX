@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- Add HOME Menu shortcuts for games. In the library, select a game, open the main menu, choose **Create a shortcut**, then **Create**. The shortcut starts the game through LunaNX from the HOME Menu.
+- In applet mode (LunaNX opened from the HOME Menu), LunaNX first offers to install its own **LunaNX** shortcut. Open LunaNX from that shortcut to create game shortcuts.
+- Shortcut data is stored on the SD card: `switch/LunaNX/shortcuts.json` (registry), `switch/LunaNX/forwarders/` (launch configurations) and `switch/LunaNX/runtime.log` (diagnostics).
+- Game covers are converted to 256 px JPEG icons. A failed installation rolls back the registry and reports the step that failed.
+- Add the forwarder installer adapted from Cemu-nx (MPL-2.0) and the nx-hbloader trampoline (ISC). Notices are in `THIRD_PARTY_NOTICES.md` and `licenses/`.
+- Build: add the `LunaNX_fwd` target, which builds the trampoline and packages it under `romfs:/fwd/`. The vendored borealis uses the public tinyxml2 accessors, because devkitPro's `FindAttribute` is private.
+- Known limitation: shortcut creation builds and passes host tests, but it has not yet been validated on a Nintendo Switch console.
+
 ## v3.1 — 2026-11-17
 
 - Bug fix update: searching for a game that did not exist made LunaNX crash and close.
