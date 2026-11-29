@@ -4,6 +4,7 @@
 #pragma once
 
 #include "console_widgets.hpp"
+#include "forwarder/shortcut_service.hpp"
 #include "game_carousel.hpp"
 #include "luna/luna_client.hpp"
 
@@ -92,6 +93,11 @@ class LibraryView : public brls::Box
     void StartCatalogExploration();
     void AddDiscoveredGames(std::vector<luna::Game> games);
     void Launch(const luna::Game& game);
+    void CreateShortcutForSelected();
+    void InstallShortcut(const luna::Game& game, bool launcher);
+    void ShowShortcutResult(const ShortcutResult& result, const std::string& game_title,
+                            bool launcher);
+    void TryConsumeLaunchIntent();
 
     // En-tête.
     ui::ConsoleButton* menu_button_ = nullptr;
@@ -165,6 +171,9 @@ class LibraryView : public brls::Box
 
     std::atomic<uint64_t> explore_generation_ {0};
     bool exploration_done_ = false;
+
+    bool shortcut_busy_ = false;
+    bool launch_intent_consumed_ = false;
 };
 
 // Activité de la bibliothèque : relaie le retour sur l'écran à la vue.

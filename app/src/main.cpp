@@ -21,6 +21,7 @@ LUNANX_SOURCE_ORIGIN(u4354a4d86b2d7393e3db, "4354a4d86b2d7393e3db")
 #include "core/app_paths.hpp"
 #include "core/app_version.hpp"
 #include "core/i18n.hpp"
+#include "core/launch_intent.hpp"
 #include "core/stream_settings.hpp"
 #include "core/runtime_journal.hpp"
 #include "core/provenance.hpp"
@@ -30,10 +31,12 @@ LUNANX_SOURCE_ORIGIN(u4354a4d86b2d7393e3db, "4354a4d86b2d7393e3db")
 
 int main(int argc, char* argv[])
 {
-    (void)argc;
-    (void)argv;
     lunanx::PrepareAppStorage();
     lunanx::InitializeRuntimeJournal(lunanx::kAppVersion);
+    lunanx::LaunchIntent intent = lunanx::ParseLaunchIntent(argc, argv);
+    if (!intent.game_key.empty())
+        lunanx::LogRuntimeEvent("app", "launch_intent", intent.game_key);
+    lunanx::SetLaunchIntent(std::move(intent));
     lunanx::LogRuntimeEvent("app", "provenance", lunanx::BuildProvenanceSummary());
 #ifdef __SWITCH__
     appletSetWirelessPriorityMode(AppletWirelessPriorityMode_OptimizedForWlan);

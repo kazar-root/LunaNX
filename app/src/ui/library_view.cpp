@@ -8,8 +8,12 @@ LUNANX_SOURCE_ORIGIN(u71d64d34926d73f3d5aa, "71d64d34926d73f3d5aa")
 #include "core/app_paths.hpp"
 #include "core/app_version.hpp"
 #include "core/i18n.hpp"
+#include "core/launch_intent.hpp"
 #include "core/runtime_journal.hpp"
 #include "core/stream_settings.hpp"
+#include "forwarder/icon_converter.hpp"
+#include "ui/cover_image_cache.hpp"
+#include "forwarder/shortcut_registry.hpp"
 #include "luna/entitlement_policy.hpp"
 #include "luna/game_artwork.hpp"
 #include "luna/recent_games.hpp"
@@ -1033,6 +1037,7 @@ void LibraryView::ShowCatalog(const std::vector<luna::Shelf>& shelves)
     if (rendered_layout_ == "List")
     {
         ShowGameList();
+        TryConsumeLaunchIntent();
         return;
     }
     if (section_ == Section::Premium && premium_count_ == 0)
@@ -1046,6 +1051,7 @@ void LibraryView::ShowCatalog(const std::vector<luna::Shelf>& shelves)
     first_card_ = nullptr;
     loading_label_ = nullptr;
     list_heading_ = nullptr;
+    TryConsumeLaunchIntent();
 }
 
 void LibraryView::ShowGameList()
@@ -1532,6 +1538,146 @@ void LibraryView::RestoreStatus()
     SetStatus(client_ && !exploration_done_ ? Tr("Recherche d'autres jeux…") : std::string());
 }
 
+void LibraryView::CreateShortcutForSelected()
+{
+    const luna::Game* selected = FindSectionGame(selected_id_);
+    if (!selected || shortcut_busy_)
+        return;
+    const luna::Game game = *selected;
+    auto alive = alive_;
+
+    if (IsAppletMode())
+    {
+        auto* dialog = new brls::Dialog(
+            Tr("LunaNX fonctionne en mode applet. Installe d'abord le raccourci LunaNX, puis "
+               "relance LunaNX depuis le menu HOME pour créer le raccourci du jeu."));
+        dialog->addButton(Tr("Annuler"), [] {});
+        dialog->addButton(Tr("Installer le raccourci LunaNX"), [this, alive, game] {
+            brls::sync([this, alive, game] {
+                if (*alive)
+                    InstallShortcut(game, true);
+            });
+        });
+        dialog->setCancelable(true);
+        dialog->open();
+        return;
+    }
+
+    auto* dialog = new brls::Dialog(TrFormat(
+        "Le raccourci de {} apparaîtra sur le menu HOME. Tu pourras lancer le jeu directement "
+        "depuis la console.",
+        {game.title}));
+    dialog->addButton(Tr("Annuler"), [] {});
+    dialog->addButton(Tr("Créer"), [this, alive, game] {
+        brls::sync([this, alive, game] {
+            if (*alive)
+                InstallShortcut(game, false);
+        });
+    });
+    dialog->setCancelable(true);
+    dialog->open();
+}
+
+void LibraryView::InstallShortcut(const luna::Game& game, bool launcher)
+{
+    if (shortcut_busy_)
+        return;
+    shortcut_busy_ = true;
+    const std::string nro_path = GetLaunchIntent().app_nro_path;
+    const std::string game_title = launcher ? "LunaNX" : game.title;
+    auto alive = alive_;
+    SetStatus(Tr("Création du raccourci…"));
+
+    brls::async([this, alive, game, launcher, nro_path] {
+        std::string path = launcher ? "romfs:/icon/icon.jpg"
+                                    : EnsureCachedPosterFile(game.image_portrait);
+        if (!launcher && path.empty())
+            path = "romfs:/img/lunanx_cover.png";
+
+        std::vector<std::uint8_t> icon;
+        std::string error;
+        if (!ConvertCoverToJpeg(path, icon, &error))
+        {
+            brls::sync([this, alive, error] {
+                if (!*alive)
+                    return;
+                shortcut_busy_ = false;
+                RestoreStatus();
+                auto* dialog = new brls::Dialog(
+                    error.empty() ? "Icon conversion failed." : error);
+                dialog->addButton(Tr("Fermer"), [] {});
+                dialog->open();
+            });
+            return;
+        }
+
+        ShortcutRequest request;
+        request.title = launcher ? "LunaNX" : game.title;
+        request.icon_jpeg = std::move(icon);
+        request.app_nro_path = nro_path;
+        request.identity = {game.asin, luna::NormalizedGameTitle(game.title)};
+        request.launcher = launcher;
+
+        brls::sync([this, alive, request = std::move(request), game_title, launcher]() mutable {
+            if (!*alive)
+                return;
+            const ShortcutResult result = CreateOrUpdateShortcut(request);
+            shortcut_busy_ = false;
+            RestoreStatus();
+            ShowShortcutResult(result, game_title, launcher);
+        });
+    });
+}
+
+void LibraryView::ShowShortcutResult(const ShortcutResult& result,
+                                     const std::string& game_title, bool launcher)
+{
+    std::string body;
+    if (!result.ok)
+        body = result.detail.empty() ? "The shortcut could not be installed." : result.detail;
+    else if (launcher)
+        body = Tr("Raccourci LunaNX créé. Retourne au menu HOME, lance LunaNX depuis le nouveau "
+                  "raccourci, puis recrée le raccourci du jeu.");
+    else
+        body = TrFormat("Le raccourci de {} est prêt. Un redémarrage du menu HOME peut être "
+                        "nécessaire pour qu'il apparaisse.",
+                        {game_title});
+
+    auto* dialog = new brls::Dialog((result.ok ? Tr("Raccourci créé") : Tr("Échec du raccourci")) +
+                                    "\n\n" + body);
+    dialog->addButton(Tr("Fermer"), [] {});
+    dialog->open();
+}
+
+void LibraryView::TryConsumeLaunchIntent()
+{
+    if (launch_intent_consumed_)
+        return;
+    const auto& intent = GetLaunchIntent();
+    if (intent.game_key.empty())
+        return;
+    launch_intent_consumed_ = true;
+
+    const luna::Game* game = FindGameByShortcutKey(catalog_, intent.game_key);
+    if (!game)
+    {
+        ClearLaunchIntent();
+        auto* dialog = new brls::Dialog(Tr("Jeu introuvable") + "\n\n" +
+                                        Tr("Ce raccourci ne correspond à aucun jeu du catalogue Luna."));
+        dialog->addButton(Tr("Fermer"), [] {});
+        dialog->open();
+        return;
+    }
+
+    const luna::Game copy = *game;
+    ClearLaunchIntent();
+    auto alive = alive_;
+    brls::sync([this, alive, copy] {
+        if (*alive)
+            Launch(copy);
+    });
+}
+
 void LibraryView::ShowMainMenu()
 {
     std::vector<std::string> labels;
@@ -1546,6 +1692,11 @@ void LibraryView::ShowMainMenu()
         actions.push_back([this] { SelectSection(Section::All); });
         labels.push_back(Tr("Rechercher"));
         actions.push_back([this] { BeginSearch(); });
+        if (!selected_id_.empty() && !shortcut_busy_)
+        {
+            labels.push_back(Tr("Créer un raccourci"));
+            actions.push_back([this] { CreateShortcutForSelected(); });
+        }
         if (premium_count_ > 0)
         {
             labels.push_back("Luna Premium");
