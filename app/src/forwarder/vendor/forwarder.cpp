@@ -1188,8 +1188,8 @@ Result install_forwarder(const ForwarderRequest& request, const std::vector<u8>&
 
         patch_nacp(nacp, request.title, request.author, request.title_id);
         FileEntries romfs;
-        add_file_entry(romfs, "control.nacp", &nacp, sizeof(nacp));
-        add_file_entry(romfs, "icon_AmericanEnglish.dat", request.icon_jpeg.data(),
+        add_file_entry(romfs, "/control.nacp", &nacp, sizeof(nacp));
+        add_file_entry(romfs, "/icon_AmericanEnglish.dat", request.icon_jpeg.data(),
                        request.icon_jpeg.size());
         controlNca = create_control_nca(request.title_id, headerKey, romfs);
 
