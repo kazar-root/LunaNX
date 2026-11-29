@@ -105,3 +105,18 @@ Sonic Mania/Millionaire artwork fields and distinguishes generic landscape image
 c++ -std=c++20 -Wall -Wextra -Werror -Iapp/src tests/catalog_artwork_test.cpp -o /tmp/lunanx-artwork-test
 /tmp/lunanx-artwork-test
 ```
+
+
+## Launch intent parsing
+
+`launch_intent_test.cpp` checks launch-intent normalization, `--game`/`-g`/`--game=<key>`
+parsing, first-non-empty selection, and global intent accessors (`SetLaunchIntent`,
+`GetLaunchIntent`, `ClearLaunchIntent` keeps `app_nro_path`). It has no dependencies beyond
+the standard library:
+
+```sh
+c++ -std=c++20 -Wall -Wextra -Werror -Iapp/src \
+  tests/launch_intent_test.cpp app/src/core/launch_intent.cpp \
+  -o /tmp/lunanx-launch-test
+/tmp/lunanx-launch-test
+```

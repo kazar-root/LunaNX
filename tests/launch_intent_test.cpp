@@ -5,9 +5,12 @@
 
 int main()
 {
+    using lunanx::ClearLaunchIntent;
+    using lunanx::GetLaunchIntent;
     using lunanx::LaunchIntent;
     using lunanx::NormalizeAppNroPath;
     using lunanx::ParseLaunchIntent;
+    using lunanx::SetLaunchIntent;
 
     assert(NormalizeAppNroPath("/switch/LunaNX/LunaNX.nro") ==
            "sdmc:/switch/LunaNX/LunaNX.nro");
@@ -60,6 +63,19 @@ int main()
         char* argv[] = {arg0, arg1, arg2, arg3, arg4, arg5};
         const LaunchIntent intent = ParseLaunchIntent(6, argv);
         assert(intent.game_key == "a-FIRST");
+    }
+    {
+        LaunchIntent intent;
+        intent.game_key = "a-B0ABC12345";
+        intent.app_nro_path = "sdmc:/switch/LunaNX/LunaNX.nro";
+        SetLaunchIntent(intent);
+        const LaunchIntent& stored = GetLaunchIntent();
+        assert(stored.game_key == "a-B0ABC12345");
+        assert(stored.app_nro_path == "sdmc:/switch/LunaNX/LunaNX.nro");
+        ClearLaunchIntent();
+        const LaunchIntent& cleared = GetLaunchIntent();
+        assert(cleared.game_key.empty());
+        assert(cleared.app_nro_path == "sdmc:/switch/LunaNX/LunaNX.nro");
     }
     return 0;
 }
