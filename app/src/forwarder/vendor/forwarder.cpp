@@ -1126,7 +1126,7 @@ Result install_forwarder(const ForwarderRequest& request, const std::vector<u8>&
 {
     stage = ForwarderStage::Validation;
     if (request.title_id == 0 ||
-        (request.title_id & 0xFFFF000000000000ULL) != 0x0500000000000000ULL ||
+        (request.title_id & 0xFF00000000000000ULL) != 0x0500000000000000ULL ||
         (request.title_id & 0x0000000000000FFFULL) != 0 ||
         request.title.empty() || request.config_directory.empty() ||
         request.application_nro_path.empty())
