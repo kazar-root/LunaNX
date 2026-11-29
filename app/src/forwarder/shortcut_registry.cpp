@@ -76,16 +76,16 @@ ShortcutRegistry ShortcutRegistry::Load()
         return registry;
     }
 
-    if (!json_is_object(root))
+    json_t* version = json_is_object(root) ? json_object_get(root, "version") : nullptr;
+    json_t* shortcuts = json_is_object(root) ? json_object_get(root, "shortcuts") : nullptr;
+    const bool valid_shape = json_is_object(root) && json_is_integer(version) &&
+                             json_integer_value(version) == 1 && json_is_array(shortcuts);
+    if (!valid_shape)
     {
-        json_decref(root);
-        return registry;
-    }
-
-    json_t* version = json_object_get(root, "version");
-    json_t* shortcuts = json_object_get(root, "shortcuts");
-    if (!json_is_integer(version) || json_integer_value(version) != 1 || !json_is_array(shortcuts))
-    {
+        const std::string bad_path = path + ".bad";
+        std::remove(bad_path.c_str());
+        std::rename(path.c_str(), bad_path.c_str());
+        LogRuntimeEvent("shortcut", "registry_invalid", "unexpected registry format");
         json_decref(root);
         return registry;
     }
