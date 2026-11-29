@@ -1076,6 +1076,8 @@ bool rollbackContentMeta(NcmStorageId storageId, const NcmContentMetaKey &key,
 
 void copy_nacp_text(char* destination, std::size_t size, const std::string& text)
 {
+    if (!destination || size == 0)
+        return;
     std::size_t count = std::min(text.size(), size - 1);
     while (count > 0 && count < text.size() &&
            (static_cast<unsigned char>(text[count]) & 0xC0) == 0x80)
@@ -1296,15 +1298,18 @@ ForwarderResult forwarder_create(const ForwarderRequest& request)
     bool ncmInitialized = false;
     bool nsInitialized = false;
 
+    result.stage = ForwarderStage::CryptoService;
     rc = splCryptoInitialize();
     if (R_SUCCEEDED(rc))
     {
         splInitialized = true;
+        result.stage = ForwarderStage::ContentService;
         rc = ncmInitialize();
     }
     if (R_SUCCEEDED(rc))
     {
         ncmInitialized = true;
+        result.stage = ForwarderStage::ApplicationService;
         rc = ns_app_init();
         nsInitialized = R_SUCCEEDED(rc);
     }
