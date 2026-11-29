@@ -44,6 +44,13 @@ int main()
     assert(ShortcutKey({"bad asin", "goat simulator 3"}) == "t-0001020304050607");
     assert(ShortcutKey({"", ""}).empty());
 
+    assert(ShortcutKeyFromIdentities({"a:B0ABC12345", "t:goat simulator 3"}) ==
+           "a-B0ABC12345");
+    assert(ShortcutKeyFromIdentities({"a:bad asin", "t:goat simulator 3"}) ==
+           "t-0001020304050607");
+    assert(ShortcutKeyFromIdentities({}).empty());
+    assert(ShortcutKeyFromIdentities({"t:"}).empty());
+
     assert(ShortcutTitleId("anything") == 0x0506050403020000ULL);
     assert(ShortcutGameArguments("a-B0ABC12345") == "--game \"a-B0ABC12345\"");
     assert(ShortcutLauncherKey() == "launcher");
