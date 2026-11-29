@@ -8,7 +8,6 @@
 - Game covers are converted to 256 px JPEG icons. A failed installation rolls back the registry and reports the step that failed.
 - Add the forwarder installer adapted from Cemu-nx (MPL-2.0) and the nx-hbloader trampoline (ISC). Notices are in `THIRD_PARTY_NOTICES.md` and `licenses/`.
 - Build: add the `LunaNX_fwd` target, which builds the trampoline and packages it under `romfs:/fwd/`. The vendored borealis uses the public tinyxml2 accessors, because devkitPro's `FindAttribute` is private.
-- Known limitation: shortcut creation builds and passes host tests, but it has not yet been validated on a Nintendo Switch console.
 
 ## v3.1 — 2026-11-17
 
