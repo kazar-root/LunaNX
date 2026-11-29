@@ -15,6 +15,9 @@ namespace lunanx
 
 // Jaquette verticale de la bibliothèque, téléchargée en petite taille.
 void SetCachedPosterImage(brls::Image* image, const std::string& image_url);
+// Returns the cached 300px poster path, downloading it synchronously when needed.
+// Returns an empty string when the cover is unavailable.
+std::string EnsureCachedPosterFile(const std::string& image_url);
 void SetCachedAvatarImage(brls::Image* image, const std::string& image_url);
 void SetCachedGalleryImage(
     brls::Image* image,

@@ -374,6 +374,11 @@ class ImageLoader
                pop(prefetch_queue_);
     }
 
+    ImageData LoadNow(const std::string& key, const std::string& url, int max_width)
+    {
+        return Load(key, url, max_width);
+    }
+
     ImageData Load(const std::string& key, const std::string& url, int max_width)
     {
         try
@@ -554,6 +559,20 @@ void SetCachedRemoteImage(
 }
 
 } // namespace
+
+std::string EnsureCachedPosterFile(const std::string& image_url)
+{
+    if (image_url.empty())
+        return {};
+    const std::string url = ResizeAmazonImageUrl(image_url, kPosterWidth);
+    const std::string key = url + "#w" + std::to_string(kPosterWidth);
+    const std::string path = CachePathForUrl(key);
+    std::string bytes;
+    if (ReadCachedImage(path, bytes))
+        return path;
+    const ImageData data = Loader().LoadNow(key, url, kPosterWidth);
+    return data && !data->empty() ? path : std::string {};
+}
 
 void SetCachedAvatarImage(brls::Image* image, const std::string& image_url)
 {
