@@ -658,45 +658,6 @@ bool patch_npdm(std::vector<u8> &npdm, u64 tid)
     return true;
 }
 
-void patch_nacp(NacpStruct &nacp, const std::string &name, const std::string &author, u64 tid)
-{
-    for (auto &lang : nacp.lang) {
-        if (!name.empty()) {
-            std::memset(lang.name, 0, sizeof(lang.name));
-            std::strncpy(lang.name, name.c_str(), sizeof(lang.name) - 1);
-        }
-        if (!author.empty()) {
-            std::memset(lang.author, 0, sizeof(lang.author));
-            std::strncpy(lang.author, author.c_str(), sizeof(lang.author) - 1);
-        }
-    }
-    nacp.startup_user_account = 0x00;
-    nacp.user_account_switch_lock = 0x00;
-    nacp.add_on_content_registration_type = 0x01;
-    nacp.screenshot = 0;
-    nacp.video_capture = 0x2;
-    nacp.logo_type = 0x2;
-    nacp.logo_handling = 0x0;
-    nacp.data_loss_confirmation = 0x0;
-    nacp.required_network_service_license_on_launch = 0x0;
-    nacp.application_error_code_category = 0;
-    nacp.presence_group_id = tid;
-    nacp.save_data_owner_id = tid;
-    nacp.pseudo_device_id_seed = tid;
-    nacp.add_on_content_base_id = tid ^ 0x1000;
-    for (auto &id : nacp.local_communication_id)
-        id = tid;
-    nacp.play_log_policy = 0x0;
-    nacp.play_log_query_capability = 0x0;
-    nacp.user_account_save_data_size = 0x0;
-    nacp.user_account_save_data_journal_size = 0x0;
-    nacp.device_save_data_size = 0x0;
-    nacp.device_save_data_journal_size = 0x0;
-    nacp.user_account_save_data_size_max = 0x0;
-    nacp.user_account_save_data_journal_size_max = 0x0;
-    nacp.device_save_data_size_max = 0x0;
-    nacp.device_save_data_journal_size_max = 0x0;
-}
 
 bool readFile(const std::string &path, std::vector<u8> &out)
 {
@@ -1131,7 +1092,10 @@ void patch_nacp(NacpStruct& nacp, const std::string& title, const std::string& a
     }
     nacp.presence_group_id = tid;
     nacp.save_data_owner_id = tid;
-    nacp.add_on_content_base_id = tid + 0x1000;
+    nacp.pseudo_device_id_seed = tid;
+    nacp.add_on_content_base_id = tid ^ 0x1000;
+    for (auto& id : nacp.local_communication_id)
+        id = tid;
     nacp.application_id = tid;
 }
 
@@ -1175,7 +1139,8 @@ Result install_forwarder(const ForwarderRequest& request, const std::vector<u8>&
         return kForwarderIoError;
 
     bool nroExists = false;
-    FWD_TRY(queryRegularFile(request.application_nro_path, nroExists));
+    if (!queryRegularFile(request.application_nro_path, nroExists))
+        return kForwarderIoError;
     if (!nroExists)
         return kForwarderIoError;
 
@@ -1275,14 +1240,15 @@ Result install_forwarder(const ForwarderRequest& request, const std::vector<u8>&
     rc = ns_push_application_record(request.title_id, records, 3);
     if (R_FAILED(rc)) {
         config.rollback();
-        rollbackContentMeta(NcmStorageId_SdCard, meta.key, backup);
-        if (backup.existed) {
-            NcmContentMetaDatabase database {};
-            if (R_SUCCEEDED(ncmOpenContentMetaDatabase(&database, NcmStorageId_SdCard))) {
-                restoreContentMeta(database, meta.key, backup);
-                ncmContentMetaDatabaseClose(&database);
-            }
+        const Result rollbackRc = rollbackContentMeta(NcmStorageId_SdCard, meta.key, backup);
+        nsDeleteApplicationEntity(request.title_id);
+        if (R_SUCCEEDED(rollbackRc) && backup.existed) {
+            FwdContentStorageRecord oldRecord {meta.key, static_cast<u8>(NcmStorageId_SdCard), {0}};
+            ns_push_application_record(request.title_id, &oldRecord, 1);
         }
+        if (R_SUCCEEDED(rollbackRc))
+            removeRegisteredContent(NcmStorageId_SdCard, createdContent);
+        registered.release();
         return rc;
     }
 
@@ -1304,18 +1270,21 @@ ForwarderResult forwarder_create(const ForwarderRequest& request)
     std::vector<u8> nsoData;
     if (!readFile("romfs:/fwd/hbl.nso", nsoData))
     {
+        result.result = kForwarderIoError;
         result.detail = "Forwarder assets missing.";
         return result;
     }
     std::vector<u8> npdmData;
     if (!readFile("romfs:/fwd/hbl.npdm", npdmData))
     {
+        result.result = kForwarderIoError;
         result.detail = "Forwarder assets missing.";
         return result;
     }
     std::vector<u8> nacpBytes;
     if (!readFile("romfs:/fwd/default.nacp", nacpBytes) || nacpBytes.size() != sizeof(NacpStruct))
     {
+        result.result = kForwarderIoError;
         result.detail = "Forwarder assets missing.";
         return result;
     }
