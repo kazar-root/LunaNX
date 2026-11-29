@@ -31,6 +31,13 @@ license and copyright notices; the full license texts are in the [licenses/](lic
 | QR Code generator (Project Nayuki) | QR code of the phone sign-in screen | MIT | [qrcodegen-MIT.txt](licenses/qrcodegen-MIT.txt) |
 | Material Icons (Google) | Icons | Apache-2.0 | [MaterialIcons-Apache-2.0.txt](licenses/MaterialIcons-Apache-2.0.txt) |
 | Nunito (The Nunito Project Authors) | Interface font (Medium, SemiBold, Bold, ExtraBold) | SIL OFL 1.1 | [Nunito-OFL-1.1.txt](licenses/Nunito-OFL-1.1.txt) |
+| Cemu-nx (naga) | NCA/NPDM/CNMT forwarder installer adapted for LunaNX HOME shortcuts | MPL-2.0 | [Cemu-nx-MPL-2.0.txt](licenses/Cemu-nx-MPL-2.0.txt) |
+| nx-hbloader | fwd trampoline used to chainload LunaNX.nro | ISC | [nx-hbloader-ISC.txt](licenses/nx-hbloader-ISC.txt) |
+
+The Cemu-nx-derived installer is in app/src/forwarder/vendor/ and the nx-hbloader-derived
+trampoline is in forwarder/fwd/. Both are pinned to Cemu-nx commit
+2979481dfd2e1933e453af8a6e8e6f1476538530; the local changes are recorded in the README
+files next to each copy.
 
 Because the binary includes GPL-licensed code (FFmpeg built with `--enable-gpl` and code derived
 from Moonlight-Switch), LunaNX as a whole is distributed under the GNU GPL v3.0 (see
