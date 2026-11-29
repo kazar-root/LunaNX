@@ -125,12 +125,26 @@ set(PROJECT_VERSION_STRING "3.1")
 set(PROJECT_ICON ${CMAKE_CURRENT_SOURCE_DIR}/resources/icon/icon.jpg)
 set(PROJECT_ROMFS_DIR ${CMAKE_BINARY_DIR}/romfs)
 
+set(FWD_BUILD_DIR "${CMAKE_BINARY_DIR}/fwd")
+find_program(MAKE_EXECUTABLE NAMES make gmake REQUIRED)
+add_custom_target(LunaNX_fwd
+    COMMAND ${MAKE_EXECUTABLE} -C "${CMAKE_CURRENT_SOURCE_DIR}/forwarder/fwd"
+            OUT="${FWD_BUILD_DIR}" VERSION="${PROJECT_VERSION_STRING}"
+            DEVKITPRO="${DEVKITPRO}"
+    BYPRODUCTS
+        "${FWD_BUILD_DIR}/hbl.nso"
+        "${FWD_BUILD_DIR}/hbl.npdm"
+        "${FWD_BUILD_DIR}/default.nacp"
+    COMMENT "Building the LunaNX forwarder trampoline"
+    VERBATIM)
+
 add_custom_target(${PROJECT_NAME}.nro
-    DEPENDS ${PROJECT_NAME}
+    DEPENDS ${PROJECT_NAME} LunaNX_fwd
     COMMAND ${NX_NACPTOOL_EXE} --create "LunaNX" "${PROJECT_AUTHOR}" "${PROJECT_VERSION_STRING}"
         ${PROJECT_NAME}.nacp
     COMMAND ${CMAKE_COMMAND} -E remove_directory ${PROJECT_ROMFS_DIR}
     COMMAND ${CMAKE_COMMAND} -E make_directory ${PROJECT_ROMFS_DIR}
+    COMMAND ${CMAKE_COMMAND} -E make_directory ${PROJECT_ROMFS_DIR}/fwd
     COMMAND ${CMAKE_COMMAND} -E make_directory ${PROJECT_ROMFS_DIR}/provenance
     COMMAND ${CMAKE_COMMAND} -E copy "${PROVENANCE_MANIFEST}" ${PROJECT_ROMFS_DIR}/provenance/source-manifest.json
     COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_SOURCE_DIR}/NOTICE ${PROJECT_ROMFS_DIR}/provenance/NOTICE
@@ -140,6 +154,7 @@ add_custom_target(${PROJECT_NAME}.nro
     COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_CURRENT_SOURCE_DIR}/resources/font ${PROJECT_ROMFS_DIR}/font
     COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_CURRENT_SOURCE_DIR}/resources/material ${PROJECT_ROMFS_DIR}/material
     COMMAND ${CMAKE_COMMAND} -E copy_directory ${SHADER_OUT} ${PROJECT_ROMFS_DIR}/shaders
+    COMMAND ${CMAKE_COMMAND} -E copy_directory ${FWD_BUILD_DIR} ${PROJECT_ROMFS_DIR}/fwd
     COMMAND ${NX_ELF2NRO_EXE} ${PROJECT_NAME}.elf ${PROJECT_NAME}.nro
         --icon=${PROJECT_ICON}
         --nacp=${PROJECT_NAME}.nacp
