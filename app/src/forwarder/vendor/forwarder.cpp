@@ -717,8 +717,6 @@ bool readFile(const std::string &path, std::vector<u8> &out)
 }
 
 
-constexpr Result kForwarderIoError = MAKERESULT(299, 1);
-
 
 bool queryRegularFile(const std::string &path, bool &exists)
 {
@@ -1114,6 +1112,7 @@ bool rollbackContentMeta(NcmStorageId storageId, const NcmContentMetaKey &key,
 
 
 
+
 void copy_nacp_text(char* destination, std::size_t size, const std::string& text)
 {
     std::size_t count = std::min(text.size(), size - 1);
@@ -1122,6 +1121,37 @@ void copy_nacp_text(char* destination, std::size_t size, const std::string& text
         --count;
     std::memcpy(destination, text.data(), count);
     destination[count] = '\0';
+}
+
+void patch_nacp(NacpStruct& nacp, const std::string& title, const std::string& author, u64 tid)
+{
+    for (int i = 0; i < 16; i++) {
+        copy_nacp_text(nacp.lang[i].name, sizeof(nacp.lang[i].name), title);
+        copy_nacp_text(nacp.lang[i].author, sizeof(nacp.lang[i].author), author);
+    }
+    nacp.presence_group_id = tid;
+    nacp.save_data_owner_id = tid;
+    nacp.add_on_content_base_id = tid + 0x1000;
+    nacp.application_id = tid;
+}
+
+const char* forwarderStageError(ForwarderStage stage)
+{
+    switch (stage) {
+    case ForwarderStage::Validation: return "The shortcut request is invalid";
+    case ForwarderStage::CryptoService: return "Could not initialize forwarder crypto services";
+    case ForwarderStage::ContentService: return "Could not access the SD card content storage";
+    case ForwarderStage::ApplicationService: return "Could not initialize HOME Menu application services";
+    case ForwarderStage::HeaderKey: return "Could not derive the forwarder header key";
+    case ForwarderStage::Configuration: return "Could not stage the shortcut launch configuration";
+    case ForwarderStage::Permissions: return "Could not patch the forwarder's required permissions";
+    case ForwarderStage::Build: return "Could not build the shortcut content";
+    case ForwarderStage::Content: return "Could not write shortcut content to the SD card";
+    case ForwarderStage::Metadata: return "Could not register shortcut metadata";
+    case ForwarderStage::ConfigurationCommit: return "Could not commit the shortcut launch configuration";
+    case ForwarderStage::ApplicationRecord: return "Could not register the shortcut with HOME Menu";
+    }
+    return "Shortcut installation failed";
 }
 
 Result install_forwarder(const ForwarderRequest& request, const std::vector<u8>& nsoData,
@@ -1170,106 +1200,65 @@ Result install_forwarder(const ForwarderRequest& request, const std::vector<u8>&
 
     stage = ForwarderStage::Permissions;
     try {
-        patch_npdm(npdmData, request.title_id);
+        if (!patch_npdm(npdmData, request.title_id)) {
+            config.rollback();
+            return kForwarderIoError;
+        }
     } catch (...) {
         config.rollback();
         return kForwarderIoError;
     }
 
     stage = ForwarderStage::Build;
-    NcaId programId, controlId, metaId;
-    random_bytes(programId);
-    random_bytes(controlId);
-    random_bytes(metaId);
-
-    std::vector<u8> programNca, controlNca, metaNca;
+    NcaEntry programNca({}, NcmContentType_Program);
+    NcaEntry controlNca({}, NcmContentType_Control);
+    MetaResult meta {};
     try {
-        ExefsFile programExefs[] = {{"main", nsoData}, {"main.npdm", npdmData}};
-        programNca = create_nca(2, programExefs, "program", headerKey);
+        FileEntries exefs;
+        add_file_entry(exefs, "main", nsoData.data(), nsoData.size());
+        add_file_entry(exefs, "main.npdm", npdmData.data(), npdmData.size());
+        programNca = create_program_nca(request.title_id, headerKey, exefs);
 
-        std::memset(&nacp, 0, sizeof(nacp));
-        for (int i = 0; i < 16; i++) {
-            copy_nacp_text(nacp.lang[i].name, sizeof(nacp.lang[i].name), request.title);
-            copy_nacp_text(nacp.lang[i].author, sizeof(nacp.lang[i].author), request.author);
+        patch_nacp(nacp, request.title, request.author, request.title_id);
+        FileEntries romfs;
+        add_file_entry(romfs, "control.nacp", &nacp, sizeof(nacp));
+        add_file_entry(romfs, "icon_AmericanEnglish.dat", request.icon_jpeg.data(),
+                       request.icon_jpeg.size());
+        controlNca = create_control_nca(request.title_id, headerKey, romfs);
+
+        std::vector<NcaEntry> ncas {programNca, controlNca};
+        meta = create_meta_nca(request.title_id, headerKey, NcmStorageId_SdCard, ncas);
+        if (!meta.valid)
+        {
+            config.rollback();
+            return kForwarderIoError;
         }
-        nacp.presence_group_id = request.title_id;
-        nacp.save_data_owner_id = request.title_id;
-        nacp.add_on_content_base_id = request.title_id + 0x1000;
-        nacp.startup_user_account = 1;
-        nacp.user_account_switch_lock = 0;
-        nacp.is_64_bit_instruction = 1;
-        nacp.logo_type = 2;
-        nacp.logo_handling = 0;
-        nacp.runtime_add_on_content_install = 0;
-        nacp.crash_report = 1;
-        nacp.user_account_save_data_size = 0;
-        nacp.device_save_data_size = 0;
-        nacp.cache_storage_data_and_journal_size = 0;
-        nacp.cache_storage_index_max = 0;
-        nacp.application_id = request.title_id;
-
-        RomfsFile controlRomfs[] = {{"control.nacp", {(u8*)&nacp, sizeof(nacp)}},
-                                    {"icon_AmericanEnglish.dat", request.icon_jpeg}};
-        controlNca = create_nca(3, controlRomfs, "control", headerKey);
-
-        metaNca = create_meta_nca(request.title_id, programId, controlId, headerKey);
     } catch (...) {
         config.rollback();
         return kForwarderIoError;
     }
 
     stage = ForwarderStage::Content;
-    const auto programIdStr = ncaIdToString(programId);
-    const auto controlIdStr = ncaIdToString(controlId);
-    const auto metaIdStr = ncaIdToString(metaId);
-    const auto programPath = std::string("sdmc:/atmosphere/contents/registered/") + programIdStr + ".nca";
-    const auto controlPath = std::string("sdmc:/atmosphere/contents/registered/") + controlIdStr + ".nca";
-    const auto metaPath = std::string("sdmc:/atmosphere/contents/registered/") + metaIdStr + ".cnmt.nca";
+    std::vector<ForwarderWriteItem> items;
+    items.push_back({programNca.data.data(), programNca.data.size(), programNca.hash});
+    items.push_back({controlNca.data.data(), controlNca.data.size(), controlNca.hash});
+    items.push_back({meta.nca.data(), meta.nca.size(), meta.hash});
 
-    RegisteredContentGuard registered;
-    Result rc = registerContent(programPath, programNca, registered);
+    std::vector<NcmContentId> createdContent;
+    Result rc = registerContent(NcmStorageId_SdCard, items, createdContent);
     if (R_FAILED(rc)) { config.rollback(); return rc; }
-    rc = registerContent(controlPath, controlNca, registered);
-    if (R_FAILED(rc)) { removeRegisteredContent(registered.paths); config.rollback(); return rc; }
-    rc = registerContent(metaPath, metaNca, registered);
-    if (R_FAILED(rc)) { removeRegisteredContent(registered.paths); config.rollback(); return rc; }
+    RegisteredContentGuard registered {NcmStorageId_SdCard, createdContent, true};
 
     stage = ForwarderStage::Metadata;
-    NcmExtContentMetaDatabase metaDb;
-    NcmStorageId previousMetaStorage = NcmStorageId_None;
-    std::vector<u8> metaBackup;
-    bool metaRecordExists = false;
-    bool metaWasInstalled = false;
+    ContentMetaBackup backup {};
     bool safeToRemoveContent = false;
-    rc = snapshotContentMeta(request.title_id, metaDb, previousMetaStorage, metaBackup, metaRecordExists,
-                             metaWasInstalled, safeToRemoveContent);
-    if (R_FAILED(rc)) { removeRegisteredContent(registered.paths); config.rollback(); return rc; }
-
-    NcmExtContentMetaDatabase openedMetaDb;
-    NcmStorageId metaStorage = NcmStorageId_SdCard;
-    bool metaOpened = false;
-    bool metaInstalled = false;
-    std::vector<NcmContentId> ownedContentIds {programId, controlId, metaId};
-    rc = installContentMeta(request.title_id, programId, controlId, metaId, programNca.size(), controlNca.size(),
-                            metaNca.size(), ownedContentIds, openedMetaDb, metaStorage, metaInstalled);
-    if (R_FAILED(rc)) {
-        if (metaInstalled)
-            rollbackContentMeta(request.title_id, openedMetaDb, metaStorage, previousMetaStorage, metaBackup,
-                                metaRecordExists, metaWasInstalled);
-        else if (metaOpened)
-            ncmContentMetaDatabaseClose(&openedMetaDb);
-        removeRegisteredContent(registered.paths);
-        config.rollback();
-        return rc;
-    }
-    ncmContentMetaDatabaseClose(&openedMetaDb);
+    rc = installContentMeta(NcmStorageId_SdCard, meta, backup, safeToRemoveContent);
+    if (R_FAILED(rc)) { config.rollback(); return rc; }
 
     stage = ForwarderStage::ConfigurationCommit;
     rc = config.commit();
     if (R_FAILED(rc)) {
-        rollbackContentMeta(request.title_id, openedMetaDb, metaStorage, previousMetaStorage, metaBackup,
-                            metaRecordExists, metaWasInstalled);
-        removeRegisteredContent(registered.paths);
+        rollbackContentMeta(NcmStorageId_SdCard, meta.key, backup);
         config.rollback();
         return rc;
     }
@@ -1277,27 +1266,31 @@ Result install_forwarder(const ForwarderRequest& request, const std::vector<u8>&
     stage = ForwarderStage::ApplicationRecord;
     nsDeleteApplicationEntity(request.title_id);
     FwdContentStorageRecord records[3] = {};
-    records[0].id = programId;
+    std::memcpy(&records[0].id, programNca.hash, sizeof(records[0].id));
     records[0].storageId = NcmStorageId_SdCard;
-    records[1].id = controlId;
+    std::memcpy(&records[1].id, controlNca.hash, sizeof(records[1].id));
     records[1].storageId = NcmStorageId_SdCard;
-    records[2].id = metaId;
+    std::memcpy(&records[2].id, meta.hash, sizeof(records[2].id));
     records[2].storageId = NcmStorageId_SdCard;
     rc = ns_push_application_record(request.title_id, records, 3);
     if (R_FAILED(rc)) {
         config.rollback();
-        rollbackContentMeta(request.title_id, openedMetaDb, metaStorage, previousMetaStorage, metaBackup,
-                            metaRecordExists, metaWasInstalled);
-        restoreContentMeta(previousMetaStorage, request.title_id, metaBackup, metaRecordExists, metaWasInstalled);
-        removeRegisteredContent(registered.paths);
+        rollbackContentMeta(NcmStorageId_SdCard, meta.key, backup);
+        if (backup.existed) {
+            NcmContentMetaDatabase database {};
+            if (R_SUCCEEDED(ncmOpenContentMetaDatabase(&database, NcmStorageId_SdCard))) {
+                restoreContentMeta(database, meta.key, backup);
+                ncmContentMetaDatabaseClose(&database);
+            }
+        }
         return rc;
     }
 
     ns_invalidate_control_cache(request.title_id);
     config.finish();
+    registered.release();
     if (safeToRemoveContent)
-        removeReplacedOrphanContent(ownedContentIds, metaBackup);
-    registered.paths.clear();
+        removeReplacedOrphanContent(NcmStorageId_SdCard, backup.contentIds, meta.contentIds);
     return 0;
 }
 
@@ -1376,4 +1369,3 @@ ForwarderResult forwarder_create(const ForwarderRequest& request)
     }
     return result;
 }
-
