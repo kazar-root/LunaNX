@@ -1,7 +1,7 @@
 # LunaNX HOME shortcuts - design
 
 Date: 2026-11-28
-Status: awaiting approval
+Status: approved (2026-11-29)
 Repository: sdiraimondo/LunaNX (fork of kazar-root/LunaNX)
 Worktree: /var/home/stephane/Dev/LunaNX-Shortcuts
 
