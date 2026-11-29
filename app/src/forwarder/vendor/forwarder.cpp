@@ -10,6 +10,7 @@
 #include "forwarder_structs.h"
 
 #include <cstdio>
+#include <stdio.h>
 #include <cstring>
 #include <cctype>
 #include <cerrno>
@@ -127,8 +128,8 @@ struct NcaEntry {
     {
         sha256CalculateHash(hash, data.data(), data.size());
     }
-    const std::vector<u8> data;
-    const u8 type;
+    std::vector<u8> data;
+    u8 type;
     u8 hash[SHA256_HASH_SIZE];
 };
 
@@ -783,7 +784,7 @@ struct ForwarderConfigTransaction
             return kForwarderIoError;
         bool ok = fwrite(nroPath.c_str(), 1, nroPath.size() + 1, file) == nroPath.size() + 1 &&
                   fwrite(args.c_str(), 1, args.size() + 1, file) == args.size() + 1;
-        if (fflush(file) != 0 || fsync(fileno(file)) != 0)
+        if (fflush(file) != 0)
             ok = false;
         if (fclose(file) != 0)
             ok = false;
@@ -1098,7 +1099,6 @@ void patch_nacp(NacpStruct& nacp, const std::string& title, const std::string& a
     nacp.add_on_content_base_id = tid ^ 0x1000;
     for (auto& id : nacp.local_communication_id)
         id = tid;
-    nacp.application_id = tid;
 }
 
 const char* forwarderStageError(ForwarderStage stage)
@@ -1232,14 +1232,7 @@ Result install_forwarder(const ForwarderRequest& request, const std::vector<u8>&
 
     stage = ForwarderStage::ApplicationRecord;
     nsDeleteApplicationEntity(request.title_id);
-    FwdContentStorageRecord records[3] = {};
-    std::memcpy(&records[0].id, programNca.hash, sizeof(records[0].id));
-    records[0].storageId = NcmStorageId_SdCard;
-    std::memcpy(&records[1].id, controlNca.hash, sizeof(records[1].id));
-    records[1].storageId = NcmStorageId_SdCard;
-    std::memcpy(&records[2].id, meta.hash, sizeof(records[2].id));
-    records[2].storageId = NcmStorageId_SdCard;
-    rc = ns_push_application_record(request.title_id, records, 3);
+    rc = ns_push_application_record(request.title_id, &meta.record, 1);
     if (R_FAILED(rc)) {
         config.rollback();
         const Result rollbackRc = rollbackContentMeta(NcmStorageId_SdCard, meta.key, backup);

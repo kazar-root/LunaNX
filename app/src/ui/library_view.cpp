@@ -1588,7 +1588,7 @@ void LibraryView::InstallShortcut(const luna::Game& game, bool launcher)
     auto alive = alive_;
     SetStatus(Tr("Création du raccourci…"));
 
-    brls::async([this, alive, game, launcher, nro_path] {
+    brls::async([this, alive, game, game_title, launcher, nro_path] {
         std::string path = launcher ? "romfs:/icon/icon.jpg"
                                     : EnsureCachedPosterFile(game.image_portrait);
         if (!launcher && path.empty())

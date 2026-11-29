@@ -129,8 +129,8 @@ set(FWD_BUILD_DIR "${CMAKE_BINARY_DIR}/fwd")
 find_program(MAKE_EXECUTABLE NAMES make gmake REQUIRED)
 add_custom_target(LunaNX_fwd
     COMMAND ${MAKE_EXECUTABLE} -C "${CMAKE_CURRENT_SOURCE_DIR}/forwarder/fwd"
-            OUT="${FWD_BUILD_DIR}" VERSION="${PROJECT_VERSION_STRING}"
-            DEVKITPRO="${DEVKITPRO}"
+            "OUT=${FWD_BUILD_DIR}" "VERSION=${PROJECT_VERSION_STRING}"
+            "DEVKITPRO=${DEVKITPRO}"
     BYPRODUCTS
         "${FWD_BUILD_DIR}/hbl.nso"
         "${FWD_BUILD_DIR}/hbl.npdm"

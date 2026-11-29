@@ -1,3 +1,5 @@
+#include "core/source_origin.hpp"
+LUNANX_SOURCE_ORIGIN(u76c0f044ba00e1e3852c, "76c0f044ba00e1e3852c")
 // LunaNX-Origin: KazaR-RooT | urn:uuid:57e9877e-564c-4275-ae2a-a70f276bfbed | unit=4c8bbe9a37eda03ea53d
 // Project origin: https://github.com/kazar-root/LunaNX (third-party notices remain applicable).
 

@@ -110,12 +110,12 @@ void TabFrame::handleXMLElement(tinyxml2::XMLElement* element)
 
     if (name == "brls:Tab")
     {
-        const tinyxml2::XMLAttribute* labelAttribute = element->FindAttribute("label");
+        const char* labelAttribute = element->Attribute("label");
 
         if (!labelAttribute)
             fatal("\"label\" attribute missing from \"" + name + "\" tab");
 
-        std::string label = View::getStringXMLAttributeValue(labelAttribute->Value());
+        std::string label = View::getStringXMLAttributeValue(labelAttribute);
 
         tinyxml2::XMLElement* viewElement = element->FirstChildElement();
 
