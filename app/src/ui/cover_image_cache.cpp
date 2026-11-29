@@ -327,6 +327,11 @@ class ImageLoader
             completion(std::move(memory_hit));
     }
 
+    ImageData LoadNow(const std::string& key, const std::string& url, int max_width)
+    {
+        return Load(key, url, max_width);
+    }
+
   private:
     struct MemoryEntry
     {
@@ -372,11 +377,6 @@ class ImageLoader
         return pop(critical_queue_) ||
                pop(normal_queue_) ||
                pop(prefetch_queue_);
-    }
-
-    ImageData LoadNow(const std::string& key, const std::string& url, int max_width)
-    {
-        return Load(key, url, max_width);
     }
 
     ImageData Load(const std::string& key, const std::string& url, int max_width)
