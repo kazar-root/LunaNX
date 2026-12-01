@@ -55,6 +55,11 @@ class LunaStreamSession
     void poll();
 
     bool send_gamepad(const input::GamepadState& state);
+    // Clavier et souris USB : un message déjà encodé (touche, bouton, mouvement…),
+    // envoyé sur le canal d'entrée comme le client web de Luna.
+    bool send_input_message(const std::vector<uint8_t>& message);
+    // Le jeu veut une souris capturée qui ne signale que ses déplacements (jeux de tir).
+    bool pointer_relative() const { return pointer_relative_.load(std::memory_order_acquire); }
     void draw(NVGcontext* vg, int width, int height, AVFrame* frame, uint64_t generation);
     int64_t video_target_rtp_timestamp() const;
 
@@ -115,6 +120,9 @@ class LunaStreamSession
     input::LunaInputEncoder input_encoder_;
     input::SwitchRumble rumble_;
     int rumble_events_logged_ = 0;
+    std::atomic<bool> pointer_relative_ {false};
+    // Le serveur demande d'accuser réception du mode de pointeur.
+    std::atomic<bool> pointer_ack_pending_ {false};
 
     std::atomic<Phase> phase_ {Phase::Preparing};
     mutable std::mutex status_mutex_;

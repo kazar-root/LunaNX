@@ -91,6 +91,7 @@ StreamView::StreamView(std::shared_ptr<const luna::LunaClient> client, luna::Gam
 
 StreamView::~StreamView()
 {
+    brls::Application::getPlatform()->getInputManager()->setPointerLock(false);
     if (session_)
         session_->stop();
     AVFrameHolder::instance().cleanup();
@@ -103,7 +104,10 @@ void StreamView::Exit()
         return;
     exiting_ = true;
     if (session_)
+    {
+        keyboard_mouse_.ReleaseAll(*session_);
         session_->request_stop();
+    }
     brls::sync([] { brls::Application::popActivity(); });
 }
 
@@ -133,6 +137,16 @@ void StreamView::HandleInput(const brls::ControllerState& state)
 
     if (phase != LunaStreamSession::Phase::Streaming && phase != LunaStreamSession::Phase::Connecting)
         return;
+
+    // Clavier et souris USB (sur la console ou le dock), en plus de la manette.
+    if (keyboard_mouse_.Poll(*session_))
+    {
+        Exit();
+        return;
+    }
+    // Le jeu dessine son propre viseur quand il capture la souris : le curseur
+    // de l'app ne s'affiche que pour une souris libre.
+    brls::Application::getPlatform()->getInputManager()->setPointerLock(session_->pointer_relative());
 
     const auto menu = menu_buttons_.Update(state.buttons[brls::BUTTON_START], state.buttons[brls::BUTTON_BACK], now);
     if (menu.toggle_stats)
@@ -205,7 +219,26 @@ void StreamView::draw(NVGcontext* vg, float x, float y, float width, float heigh
         return;
 
     brls::ControllerState state {};
-    brls::Application::getPlatform()->getInputManager()->updateUnifiedControllerState(&state);
+    auto* input = brls::Application::getPlatform()->getInputManager();
+    const auto phase_before = session_->phase();
+    if (phase_before == LunaStreamSession::Phase::Streaming || phase_before == LunaStreamSession::Phase::Connecting)
+    {
+        // En jeu, borealis ajouterait Entrée, Échap et les flèches du clavier aux
+        // boutons A, B et à la croix : ces touches vont déjà au jeu comme touches.
+        for (short i = 0, count = input->getControllersConnectedCount(); i < count; ++i)
+        {
+            brls::ControllerState pad {};
+            input->updateControllerState(&pad, i);
+            for (std::size_t b = 0; b < brls::_BUTTON_MAX; ++b)
+                state.buttons[b] = state.buttons[b] || pad.buttons[b];
+            for (std::size_t a = 0; a < brls::_AXES_MAX; ++a)
+                state.axes[a] = std::clamp(state.axes[a] + pad.axes[a], -1.0f, 1.0f);
+        }
+    }
+    else
+    {
+        input->updateUnifiedControllerState(&state);
+    }
     HandleInput(state);
     if (exiting_)
         return;
@@ -271,12 +304,15 @@ void StreamView::UpdateQuickStats(std::chrono::steady_clock::time_point now)
     double percentage = platform->canShowBatteryLevel() ? platform->getBatteryLevel() : -1;
     bool charging = percentage >= 0 && platform->isBatteryCharging();
 #ifdef __SWITCH__
-    PsmBatteryChargeInfoFields info {};
-    if (R_SUCCEEDED(psmGetBatteryChargeInfoFields(&info)))
-    {
-        percentage = info.battery_charge_percentage / 1000.0;
-        charging = info.charger_type != PsmChargerType_Unconnected;
-    }
+    // GetBatteryChargeInfoFields changed layout with recent firmwares: its
+    // charger field read « En charge » on a handheld console with no cable.
+    // Ask the battery level and the charger directly, as the header does.
+    u32 charge = 0;
+    if (R_SUCCEEDED(psmGetBatteryChargePercentage(&charge)) && charge <= 100)
+        percentage = charge;
+    PsmChargerType charger = PsmChargerType_Unconnected;
+    charging = R_SUCCEEDED(psmGetChargerType(&charger)) &&
+               (charger == PsmChargerType_EnoughPower || charger == PsmChargerType_LowPower);
 #endif
     const auto remaining = battery_estimate_.Update(now, percentage, charging);
     quick_battery_ = TrFormat("Batterie : {} %", {percentage >= 0 && percentage <= 100

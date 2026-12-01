@@ -17,6 +17,16 @@ c++ -std=c++20 -Wall -Wextra -Werror -Iapp/src tests/menu_and_metrics_test.cpp -
 /tmp/lunanx-menu-test
 ```
 
+`keyboard_mouse_input_test.cpp` checks the keyboard, mouse button, motion, wheel and pointer
+mode acknowledgement messages against the Luna web client's layout, and the parsing of the
+server's pointer mode:
+
+```sh
+c++ -std=c++20 -Wall -Wextra -Werror -Iapp/src tests/keyboard_mouse_input_test.cpp \
+    app/src/input/luna_input_encoder.cpp -o /tmp/lunanx-keyboard-mouse-test
+/tmp/lunanx-keyboard-mouse-test
+```
+
 `recent_games_test.cpp` checks missing, empty and malformed history, the ten-game cap,
 local launch ordering, full remote rows, duplicate removal, and the distinction between recently played and
 recently added shelves. It also runs the production FetchShelves parser against a synthetic

@@ -8,7 +8,7 @@
 
 ## 1. Copy the file
 
-1. Download `LunaNX.nro` from the [Releases](https://github.com/kazar-root/LunaNX/releases/tag/v3.1) page.
+1. Download `LunaNX.nro` from the [Releases](https://github.com/kazar-root/LunaNX/releases/tag/v3.1.1) page.
 2. Optional: check the file with the SHA-256 checksum given in the release notes:
    ```bash
    shasum -a 256 LunaNX.nro
@@ -60,6 +60,10 @@ page or in device notifications because the current connection uses that compati
 Select a cover with the controller or by touching it. Swipe horizontally to browse games and
 change pages. Tap **PLAY** or press controller **A** to launch; touching a cover only selects
 it. To leave a game, press **ZL + ZR + −** together.
+
+A USB keyboard and mouse plugged into the console or the dock also work in game, as on Luna's
+website. Keys follow their place on a US QWERTY keyboard. **Ctrl + Alt + Shift + Q** leaves the
+game.
 
 During a game, press **+ and − together** to show or hide battery level, estimated remaining
 battery life, the time, actual stream bitrate and FPS. An autonomy estimate appears after

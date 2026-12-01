@@ -1,12 +1,12 @@
 <p align="center">
-  <img src="resources/img/lunanx_logo.png" width="260" alt="LunaNX 3.1 logo">
+  <img src="resources/img/lunanx_logo.png" width="260" alt="LunaNX 3.1.1 logo">
 </p>
 
-<h1 align="center">LunaNX 3.1</h1>
+<h1 align="center">LunaNX 3.1.1</h1>
 <p align="center"><strong>Amazon Luna cloud gaming on Nintendo Switch</strong></p>
 
 <p align="center">
-  <a href="https://github.com/kazar-root/LunaNX/releases/tag/v3.1"><img src="https://img.shields.io/badge/release-v3.1-8955ff" alt="Release v3.1"></a>
+  <a href="https://github.com/kazar-root/LunaNX/releases/tag/v3.1.1"><img src="https://img.shields.io/badge/release-v3.1.1-8955ff" alt="Release v3.1.1"></a>
   <img src="https://img.shields.io/badge/platform-Nintendo%20Switch%20Homebrew-e60012" alt="Nintendo Switch homebrew">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue" alt="GPL-3.0 license"></a>
 </p>
@@ -17,13 +17,24 @@ with Joy-Con, a Pro Controller or the console in handheld mode.
 
 **Created by KazaR-RooT.** This is the official LunaNX repository.
 
-**[Download LunaNX 3.1](https://github.com/kazar-root/LunaNX/releases/tag/v3.1)** ·
+**[Download LunaNX 3.1.1](https://github.com/kazar-root/LunaNX/releases/tag/v3.1.1)** ·
 [Installation guide](INSTALLATION.md) · [Release notes](RELEASE_NOTES.md) · [Report an issue](https://github.com/kazar-root/LunaNX/issues)
 
 > LunaNX is an unofficial community project, independent of Amazon and Nintendo. You need
 > your own Amazon account with access to Luna. Available games depend on your country and subscription.
 
 ![LunaNX 3.0 library and Top 10](docs/screenshots/v3/library.jpg)
+
+## What's new in 3.1.1
+
+- **USB keyboard and mouse in game.** Plug them into the console or the dock: they reach the game
+  as on Luna's website, alongside the Joy-Con. Keys follow their place on a US QWERTY keyboard,
+  as games expect for WASD. The mouse cursor shows while the game leaves the pointer free and
+  hides when the game takes over the mouse, as in first-person games.
+  **Ctrl + Alt + Shift + Q** leaves the game.
+- **The battery reads right in handheld mode.** The performance line (**+** and **−** together)
+  said « Charging » on a console with no cable plugged in, and estimated no remaining time.
+  LunaNX now asks the Switch for the charger and the battery level directly.
 
 ## What's new in 3.1
 
@@ -80,7 +91,7 @@ languages; individual captures may show different language settings.
 
 ## Get started
 
-1. Download **LunaNX.nro** from the [3.1 release](https://github.com/kazar-root/LunaNX/releases/tag/v3.1).
+1. Download **LunaNX.nro** from the [3.1.1 release](https://github.com/kazar-root/LunaNX/releases/tag/v3.1.1).
 2. Copy it to **sdmc:/switch/LunaNX/LunaNX.nro**.
 3. Open the Homebrew Menu in **application mode**: hold **R** while launching a game, then select LunaNX.
 4. Choose your country and **Simplified sign-in (Amazon code)**. Confirm the code on Amazon;
@@ -106,7 +117,7 @@ password only on the official Amazon page shown by LunaNX.
 | Settings | Header button or **X** |
 | Refresh library | **Y** |
 | Close the search / return to All games | **B** |
-| Leave a running game | **ZL + ZR + −** together |
+| Leave a running game | **ZL + ZR + −** together, or **Ctrl + Alt + Shift + Q** on a USB keyboard |
 | Toggle battery, clock, bitrate and FPS | **+ and −** together during gameplay |
 | Technical overlay, if enabled in Settings | **L3 + R3** |
 | Quit LunaNX | **Main menu → Quit**, or the HOME button (**+** and **−** never quit) |
@@ -116,6 +127,7 @@ password only on the official Amazon page shown by LunaNX.
 - H.264 video at **720p / 60 FPS**, stereo audio and stream bitrate adapted to the connection.
 - Automatic server selection using measured latency, with manual region selection available.
 - Joy-Con, Pro Controller, handheld controls and rumble. Switch and Xbox button layouts.
+- USB keyboard and mouse in game, on the console or the dock.
 - Subscription-aware library, Top 10, Continue playing, search and an optional simple list view.
 - **11 interface languages:** English, Deutsch, Español, Français, Italiano, Nederlands,
   Polski, Português, Русский, Svenska and 简体中文.

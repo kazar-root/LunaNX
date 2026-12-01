@@ -519,6 +519,16 @@ void LunaStreamSession::on_datachannel_message(const char* msg, size_t len, uint
                         " field=" + std::to_string(input::ServerMessageField(bytes, len)) +
                         " hex=" + HexPreview(bytes, len, 64));
     }
+    // Souris capturée ou libre, selon ce que demande le jeu.
+    input::PointerMode pointer;
+    if (input::ParsePointerMode(reinterpret_cast<const uint8_t*>(msg), len, pointer))
+    {
+        pointer_relative_.store(pointer.relative, std::memory_order_release);
+        if (pointer.request_ack)
+            pointer_ack_pending_.store(true, std::memory_order_release);
+        AppendStreamLog(std::string("POINTER relative=") + (pointer.relative ? "1" : "0"));
+        return;
+    }
     input::RumbleCommand rumble;
     if (input::ParseRumble(reinterpret_cast<const uint8_t*>(msg), len, rumble))
     {
@@ -563,6 +573,13 @@ bool LunaStreamSession::send_gamepad(const input::GamepadState& state)
     if (!pc_ || input_sid_ < 0)
         return false;
 
+    // Accusé de réception du mode de pointeur, envoyé au passage (au plus tard 100 ms après).
+    if (pointer_ack_pending_.exchange(false, std::memory_order_acq_rel))
+    {
+        auto ack = input::LunaInputEncoder::EncodePointerModeAck();
+        peer_connection_datachannel_send_binary_sid(pc_, reinterpret_cast<char*>(ack.data()), ack.size(),
+                                                    static_cast<uint16_t>(input_sid_));
+    }
     std::vector<uint8_t> report = input_encoder_.EncodeGamepad(state);
     const int sent = peer_connection_datachannel_send_binary_sid(
         pc_, reinterpret_cast<char*>(report.data()), report.size(), static_cast<uint16_t>(input_sid_));
@@ -572,6 +589,26 @@ bool LunaStreamSession::send_gamepad(const input::GamepadState& state)
     if (count <= 3)
         AppendStreamLog("INPUT gamepad hex=" + HexPreview(report.data(), report.size(), 48));
     return true;
+}
+
+bool LunaStreamSession::send_input_message(const std::vector<uint8_t>& message)
+{
+    if (input_sid_ < 0 || message.empty())
+        return false;
+    interactive_input_pending_.store(true, std::memory_order_release);
+    std::lock_guard<std::recursive_mutex> lock(peer_mutex_);
+    interactive_input_pending_.store(false, std::memory_order_release);
+    if (!pc_ || input_sid_ < 0)
+        return false;
+    if (pointer_ack_pending_.exchange(false, std::memory_order_acq_rel))
+    {
+        auto ack = input::LunaInputEncoder::EncodePointerModeAck();
+        peer_connection_datachannel_send_binary_sid(pc_, reinterpret_cast<char*>(ack.data()), ack.size(),
+                                                    static_cast<uint16_t>(input_sid_));
+    }
+    std::vector<uint8_t> copy = message;
+    return peer_connection_datachannel_send_binary_sid(pc_, reinterpret_cast<char*>(copy.data()), copy.size(),
+                                                       static_cast<uint16_t>(input_sid_)) >= 0;
 }
 
 void LunaStreamSession::request_stop()

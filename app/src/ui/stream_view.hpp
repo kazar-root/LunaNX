@@ -7,6 +7,7 @@
 #include "input/stream_menu_buttons.hpp"
 #include "input/luna_input_encoder.hpp"
 #include "luna/luna_client.hpp"
+#include "ui/keyboard_mouse_input.hpp"
 #include "webrtc/luna_stream_session.hpp"
 
 #include <borealis.hpp>
@@ -20,7 +21,8 @@ namespace lunanx
 {
 
 // Plein écran pendant une partie : vidéo, état de connexion et manette.
-// Quitter : ZL + ZR + Moins. Batterie/heure/débit/FPS : Plus + Moins.
+// Quitter : ZL + ZR + Moins, ou Ctrl + Alt + Maj + Q au clavier.
+// Batterie/heure/débit/FPS : Plus + Moins.
 class StreamView : public brls::Box
 {
   public:
@@ -61,6 +63,7 @@ class StreamView : public brls::Box
     std::chrono::steady_clock::time_point last_report_at_ {};
     input::GamepadState last_state_ {};
     bool state_sent_ = false;
+    KeyboardMouseInput keyboard_mouse_;
 };
 
 } // namespace lunanx

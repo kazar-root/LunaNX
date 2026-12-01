@@ -1,5 +1,18 @@
 # Changelog
 
+## v3.1.1 — 2026-12-01
+
+- USB keyboard and mouse in game, plugged into the console or the dock, sent as Luna's web
+  client sends them (DCV key, button, motion and wheel messages on the input channel). Keys
+  follow their US QWERTY position; key taps between two frames are kept by replaying every HID
+  sample. The server's pointer mode decides whether the cursor shows: hidden when the game
+  captures the mouse. Enter, Escape and the arrows no longer also press A, B and the D-pad while
+  playing. **Ctrl + Alt + Shift + Q** leaves the game; held keys and buttons are released first.
+- Fix the battery in the performance line: in handheld mode with no cable it said « Charging »
+  and showed no remaining time. GetBatteryChargeInfoFields changed layout with recent
+  firmwares, so LunaNX now reads the charger type and battery level with psmGetChargerType
+  and psmGetBatteryChargePercentage, as the header icon already did.
+
 ## v3.1 — 2026-11-17
 
 - Bug fix update: searching for a game that did not exist made LunaNX crash and close.
