@@ -67,6 +67,8 @@ add_executable(${PROJECT_NAME}
     extern/borealis/library/lib/platforms/switch/switch_wrapper.c
     extern/qrcodegen/qrcodegen.c)
 add_dependencies(${PROJECT_NAME} LunaNX_provenance)
+# The shortcut installer (from Cemu-nx) uses POSIX calls such as fileno.
+set_source_files_properties(app/src/shortcuts/forwarder.cpp PROPERTIES COMPILE_OPTIONS "-std=gnu++20")
 target_link_options(${PROJECT_NAME} PRIVATE "LINKER:@${PROVENANCE_SYMBOLS}")
 set_property(TARGET ${PROJECT_NAME} APPEND PROPERTY LINK_DEPENDS "${PROVENANCE_SYMBOLS}")
 
@@ -75,6 +77,7 @@ target_include_directories(${PROJECT_NAME} PRIVATE
     "${PROVENANCE_OUT}"
     ${CMAKE_CURRENT_SOURCE_DIR}/extern/qrcodegen
     ${CMAKE_CURRENT_SOURCE_DIR}/extern/borealis/library/lib/extern/glfw/deps
+    ${CMAKE_CURRENT_SOURCE_DIR}/extern/borealis/library/include/borealis/extern/nanovg
     ${CMAKE_CURRENT_SOURCE_DIR}/extern/ffmpeg/include
     ${CMAKE_CURRENT_SOURCE_DIR}/extern/libpeer/src
     ${CMAKE_CURRENT_SOURCE_DIR}/extern/libpeer/third_party/mbedtls/include)
@@ -121,12 +124,35 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
     z bz2)
 
 set(PROJECT_AUTHOR "KazaR-RooT")
-set(PROJECT_VERSION_STRING "3.1.1")
+set(PROJECT_VERSION_STRING "3.1.2")
 set(PROJECT_ICON ${CMAKE_CURRENT_SOURCE_DIR}/resources/icon/icon.jpg)
 set(PROJECT_ROMFS_DIR ${CMAKE_BINARY_DIR}/romfs)
 
+# HOME Menu shortcuts start a small forwarder (forwarder/, derived from
+# nx-hbloader): its NSO, NPDM and NACP travel in the romfs under fwd/, and LunaNX
+# builds each shortcut from them on the console.
+find_program(LUNANX_ELF2NSO NAMES elf2nso HINTS "${DEVKITPRO}/tools/bin" REQUIRED)
+find_program(LUNANX_NPDMTOOL NAMES npdmtool HINTS "${DEVKITPRO}/tools/bin" REQUIRED)
+set(FORWARDER_OUT "${CMAKE_BINARY_DIR}/forwarder")
+add_custom_command(
+    OUTPUT "${FORWARDER_OUT}/hbl.nso" "${FORWARDER_OUT}/hbl.npdm" "${FORWARDER_OUT}/default.nacp"
+    COMMAND ${CMAKE_COMMAND} -E make_directory "${FORWARDER_OUT}"
+    COMMAND ${CMAKE_C_COMPILER} "${CMAKE_CURRENT_SOURCE_DIR}/forwarder/main.c"
+        "${CMAKE_CURRENT_SOURCE_DIR}/forwarder/trampoline.s" -o "${FORWARDER_OUT}/hbl.elf"
+        -specs=${DEVKITPRO}/libnx/switch.specs -march=armv8-a+crc+crypto -mtune=cortex-a57 -mtp=soft
+        -fPIE -O2 -DNDEBUG -Wall -Wextra -ffunction-sections -fdata-sections -fno-ident
+        -ffile-prefix-map=${CMAKE_CURRENT_SOURCE_DIR}=. -I${DEVKITPRO}/libnx/include -D__SWITCH__
+        "-DVERSION=\"${PROJECT_VERSION_STRING}\"" -L${DEVKITPRO}/libnx/lib -lnx
+        -Wl,--gc-sections -Wl,--build-id=none -Wl,--wrap,exit
+    COMMAND ${LUNANX_ELF2NSO} "${FORWARDER_OUT}/hbl.elf" "${FORWARDER_OUT}/hbl.nso"
+    COMMAND ${LUNANX_NPDMTOOL} "${CMAKE_CURRENT_SOURCE_DIR}/forwarder/hbl.json" "${FORWARDER_OUT}/hbl.npdm"
+    COMMAND ${NX_NACPTOOL_EXE} --create "LunaNX" "${PROJECT_AUTHOR}" "${PROJECT_VERSION_STRING}"
+        "${FORWARDER_OUT}/default.nacp"
+    DEPENDS forwarder/main.c forwarder/trampoline.s forwarder/hbl.json
+    VERBATIM)
+
 add_custom_target(${PROJECT_NAME}.nro
-    DEPENDS ${PROJECT_NAME}
+    DEPENDS ${PROJECT_NAME} "${FORWARDER_OUT}/hbl.nso" "${FORWARDER_OUT}/hbl.npdm" "${FORWARDER_OUT}/default.nacp"
     COMMAND ${NX_NACPTOOL_EXE} --create "LunaNX" "${PROJECT_AUTHOR}" "${PROJECT_VERSION_STRING}"
         ${PROJECT_NAME}.nacp
     COMMAND ${CMAKE_COMMAND} -E remove_directory ${PROJECT_ROMFS_DIR}
@@ -140,6 +166,9 @@ add_custom_target(${PROJECT_NAME}.nro
     COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_CURRENT_SOURCE_DIR}/resources/font ${PROJECT_ROMFS_DIR}/font
     COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_CURRENT_SOURCE_DIR}/resources/material ${PROJECT_ROMFS_DIR}/material
     COMMAND ${CMAKE_COMMAND} -E copy_directory ${SHADER_OUT} ${PROJECT_ROMFS_DIR}/shaders
+    COMMAND ${CMAKE_COMMAND} -E make_directory ${PROJECT_ROMFS_DIR}/fwd
+    COMMAND ${CMAKE_COMMAND} -E copy "${FORWARDER_OUT}/hbl.nso" "${FORWARDER_OUT}/hbl.npdm"
+        "${FORWARDER_OUT}/default.nacp" ${PROJECT_ROMFS_DIR}/fwd
     COMMAND ${NX_ELF2NRO_EXE} ${PROJECT_NAME}.elf ${PROJECT_NAME}.nro
         --icon=${PROJECT_ICON}
         --nacp=${PROJECT_NAME}.nacp

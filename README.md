@@ -17,13 +17,26 @@ with Joy-Con, a Pro Controller or the console in handheld mode.
 
 **Created by KazaR-RooT.** This is the official LunaNX repository.
 
-**[Download LunaNX 3.1.1](https://github.com/kazar-root/LunaNX/releases/tag/v3.1.1)** ·
+**[Download LunaNX 3.1.2](https://github.com/kazar-root/LunaNX/releases/tag/v3.1.2)** ·
 [Installation guide](INSTALLATION.md) · [Release notes](RELEASE_NOTES.md) · [Report an issue](https://github.com/kazar-root/LunaNX/issues)
 
 > LunaNX is an unofficial community project, independent of Amazon and Nintendo. You need
 > your own Amazon account with access to Luna. Available games depend on your country and subscription.
 
 ![LunaNX 3.0 library and Top 10](docs/screenshots/v3/library.jpg)
+
+## What's new in 3.1.2
+
+- **HOME Menu shortcuts.** Put any Luna game on the Switch HOME Menu as its own icon, made from
+  its cover; the icon starts the game straight in LunaNX. To create one:
+  1. in the library, select the game;
+  2. go up to **Main menu** (top left) and press **A**;
+  3. choose **Create a shortcut**, then **Create**.
+
+  **Main menu → Add LunaNX to the HOME Menu** adds an icon for LunaNX itself, which always
+  starts it with all of the console's memory. Shortcuts need Atmosphère with signature patches,
+  as every homebrew forwarder does, and LunaNX.nro must stay in `sdmc:/switch/LunaNX/`. Thanks
+  to @sdiraimondo for the idea.
 
 ## What's new in 3.1.1
 
@@ -113,6 +126,7 @@ password only on the official Amazon page shown by LunaNX.
 | Previous / next page | **L / R** |
 | Previous / next section | **ZL / ZR** |
 | Main menu / search / account | Labeled header buttons |
+| Add the selected game to the HOME Menu | **Main menu → Create a shortcut** |
 | Search | **Search** button: the whole catalog, plus Luna's own search |
 | Settings | Header button or **X** |
 | Refresh library | **Y** |

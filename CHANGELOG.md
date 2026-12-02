@@ -1,5 +1,21 @@
 # Changelog
 
+## v3.1.2 — 2026-12-02
+
+- HOME Menu shortcuts. In the library, select a game, open **Main menu → Create a shortcut**,
+  then **Create**: an icon made from the game's cover appears in the HOME Menu and starts the
+  game straight in LunaNX. **Main menu → Add LunaNX to the HOME Menu** installs an icon for
+  LunaNX itself, which always starts it as an application. Idea by @sdiraimondo.
+  - Each shortcut is a small forwarder installed on the SD card: a program derived from
+    nx-hbloader that starts LunaNX with `-g <game>`, whose application ID comes from the game
+    (0x05… range of homebrew forwarders). Building and installing it is adapted from Cemu-nx
+    (MPL-2.0): the console's own header key, program, control and meta NCAs, then the
+    content and application records, with rollback on failure.
+  - The launch settings live in `sdmc:/switch/LunaNX/forwarders/<id>.cfg`, and the games with
+    a shortcut in `shortcuts.json`, so that a shortcut starts its game even before the library
+    lists it.
+  - Shortcuts need Atmosphère with signature patches, as every homebrew forwarder does.
+
 ## v3.1.1 — 2026-12-01
 
 - USB keyboard and mouse in game, plugged into the console or the dock, sent as Luna's web

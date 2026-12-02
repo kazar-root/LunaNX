@@ -23,6 +23,9 @@ license and copyright notices; the full license texts are in the [licenses/](lic
 | libromfs | Embedded resources (Borealis) | MIT | [libromfs-MIT.txt](licenses/libromfs-MIT.txt) |
 | switch-libpulsar | Audio (Borealis) | MIT | [switch-libpulsar-MIT.txt](licenses/switch-libpulsar-MIT.txt) |
 | libnx | Nintendo Switch homebrew library | ISC | [libnx-ISC.txt](licenses/libnx-ISC.txt) |
+| Cemu-nx (NaGaa95) | Building and installing HOME Menu shortcuts (`app/src/shortcuts/forwarder.cpp`, adapted) | MPL-2.0 | [Cemu-nx-MPL-2.0.txt](licenses/Cemu-nx-MPL-2.0.txt) |
+| nx-hbloader | The forwarder a HOME Menu shortcut starts (`forwarder/`, via Cemu-nx) | ISC | [nx-hbloader-ISC.txt](licenses/nx-hbloader-ISC.txt) |
+| stb_image, stb_image_write (Sean Barrett) | Shortcut icons made from game covers | Public domain or MIT | In the headers (Borealis, GLFW) |
 | deko3d | Graphics API | zlib | [deko3d-zlib.txt](licenses/deko3d-zlib.txt) |
 | curl | HTTPS requests | curl license | [curl.txt](licenses/curl.txt) |
 | Jansson | JSON | MIT | [Jansson-MIT.txt](licenses/Jansson-MIT.txt) |

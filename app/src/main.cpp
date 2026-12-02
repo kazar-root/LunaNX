@@ -24,16 +24,17 @@ LUNANX_SOURCE_ORIGIN(u4354a4d86b2d7393e3db, "4354a4d86b2d7393e3db")
 #include "core/stream_settings.hpp"
 #include "core/runtime_journal.hpp"
 #include "core/provenance.hpp"
+#include "shortcuts/home_shortcuts.hpp"
 #include "ui/cover_image_cache.hpp"
 #include "ui/library_view.hpp"
 #include "ui/theme.hpp"
 
 int main(int argc, char* argv[])
 {
-    (void)argc;
-    (void)argv;
     lunanx::PrepareAppStorage();
     lunanx::InitializeRuntimeJournal(lunanx::kAppVersion);
+    // Le chemin du .nro, et le jeu demandé par un raccourci du menu HOME.
+    lunanx::shortcuts::ReadLaunchArguments(argc, argv);
     lunanx::LogRuntimeEvent("app", "provenance", lunanx::BuildProvenanceSummary());
 #ifdef __SWITCH__
     appletSetWirelessPriorityMode(AppletWirelessPriorityMode_OptimizedForWlan);
