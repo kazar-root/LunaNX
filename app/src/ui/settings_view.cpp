@@ -32,7 +32,16 @@ const std::vector<std::string> kVolumeValues = {"400", "800", "1200", "1600"};
 const std::vector<std::string> kBufferValues = {"30", "40", "60", "100"};
 const std::vector<std::string> kLayoutCodes = {"Switch", "Xbox"};
 const std::vector<std::string> kLibraryCodes = {"Covers", "List"};
-const std::vector<std::string> kRateCodes = {"720p60", "720p30"};
+const std::vector<std::string> kRateSuffixes = {"60", "30"};
+#ifdef __SWITCH2__
+const std::vector<std::string> kResolutionCodes = {"1080p", "720p"};
+#endif
+
+// Les préréglages combinent résolution et fréquence : « 720p60 », « 1080p30 »...
+std::string RateSuffix(const std::string& preset_id)
+{
+    return preset_id.size() > 2 && preset_id.compare(preset_id.size() - 2, 2, "30") == 0 ? "30" : "60";
+}
 
 } // namespace
 
@@ -174,11 +183,24 @@ SettingsView::SettingsView(std::function<void()> on_signed_out)
     // quand Luna est chargé.
     auto* rate = new brls::SelectorCell();
     rate->init(Tr("Images par seconde"), {"60 FPS", Tr("30 FPS (le plus stable)")},
-               IndexOf(kRateCodes, settings_.preset_id), [this](int index) {
-                   settings_ = ApplyStreamPreset(settings_, kRateCodes[index]);
+               IndexOf(kRateSuffixes, RateSuffix(settings_.preset_id)), [this](int index) {
+                   settings_ = ApplyStreamPreset(settings_, settings_.resolution + kRateSuffixes[index]);
                    Save();
                });
     list->addView(rate);
+
+#ifdef __SWITCH2__
+    // Switch 2 : flux en 1080p (par défaut) ou en 720p, à la même fréquence d'images.
+    auto* resolution = new brls::SelectorCell();
+    resolution->init(Tr("Résolution du flux"), kResolutionCodes, IndexOf(kResolutionCodes, settings_.resolution),
+                     [this](int index) {
+                         settings_.resolution = kResolutionCodes[index];
+                         settings_ = ApplyStreamPreset(settings_,
+                                                       settings_.resolution + RateSuffix(settings_.preset_id));
+                         Save();
+                     });
+    list->addView(resolution);
+#endif
 
     auto* region = new brls::SelectorCell();
     region->init(Tr("Région du serveur"), kRegionCodes, IndexOf(kRegionCodes, settings_.region),

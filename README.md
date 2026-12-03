@@ -217,7 +217,9 @@ bash build.sh --switch2
 ```
 
 The resulting file is **build/switch2/LunaNX.nro**. It draws the interface and the video with Vulkan
-instead of deko3d. HOME Menu shortcuts are not offered on Switch 2.
+instead of deko3d. HOME Menu shortcuts are not offered on Switch 2. The interface follows the
+console's display (1080p in handheld mode), and **Settings → Stream resolution** chooses a 1080p
+(default) or 720p stream.
 
 ## Credits and license
 
