@@ -13,7 +13,11 @@ LUNANX_SOURCE_ORIGIN(u86d0cb31882f7e48e9fb, "86d0cb31882f7e48e9fb")
 #include "luna/luna_sdp.hpp"
 #include "stream/DecodeQueuePolicy.hpp"
 #include "stream/audio/AudioRtpUtils.hpp"
+#ifdef __SWITCH2__
+#include "stream/vulkan/VulkanVideoRenderer.hpp"
+#else
 #include "stream/deko3d/DKVideoRenderer.hpp"
+#endif
 #include "stream/ffmpeg/AVFrameHolder.hpp"
 #include "stream/network_loop_policy.hpp"
 #include "stream/stream_diagnostics.hpp"
@@ -100,7 +104,11 @@ LunaStreamSession::LunaStreamSession(std::shared_ptr<const luna::LunaClient> cli
 {
     SetStreamDiagnosticsEnabled(settings_.debug_diagnostics);
     peer_init();
+#ifdef __SWITCH2__
+    renderer_ = std::make_unique<VulkanVideoRenderer>();
+#else
     renderer_ = std::make_unique<DKVideoRenderer>();
+#endif
     audio_ = std::make_unique<AudioPipeline>();
     audio_->configure(settings_.audio_volume, settings_.audio_buffer_ms);
     setup_video_decoder();
