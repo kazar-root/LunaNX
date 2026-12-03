@@ -1,5 +1,11 @@
 # Changelog
 
+## v3.1.3 — 2026-12-03
+
+- **Settings › Frame rate**: 60 FPS (default) or 30 FPS, the most stable when Luna is busy and
+  frames skip. The 720p 30 FPS preset asks Luna for 30 frames a second in the display
+  configuration, and the decoder queue follows the chosen rate.
+
 ## v3.1.2 — 2026-12-02
 
 - HOME Menu shortcuts. In the library, select a game, open **Main menu → Create a shortcut**,

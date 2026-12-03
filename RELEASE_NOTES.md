@@ -1,35 +1,29 @@
-# LunaNX 3.1.2 — HOME Menu shortcuts
+# LunaNX 3.1.3 — Choose 30 or 60 FPS
 
-LunaNX 3.1.2 puts your Luna games in the **HOME Menu**: each one gets its own icon, made from
-its cover, and starts straight in LunaNX. Created by **KazaR-RooT**; thanks to **@sdiraimondo**
-for the idea.
+LunaNX 3.1.3 lets you choose the frame rate of the stream. Created by **KazaR-RooT**.
 
-## New: put a game on the Switch HOME Menu
+## New
 
-You can now add any Luna game to the **HOME Menu** of your Switch, as its own icon made from
-its cover. Selecting that icon starts LunaNX straight on the game: no library to browse.
+- **Settings › Frame rate**: **60 FPS** (default) or **30 FPS (most stable)**.
 
-**How to create a game shortcut**
-1. Open LunaNX and, in the library, move to the game you want so that it is selected.
-2. Go up to the **Main menu** button (top left) and press **A**.
-3. Choose **Create a shortcut**, then **Create**.
-4. Wait a few seconds for **Shortcut created**, then press **HOME**: the game's icon is in the
-   HOME Menu.
+## Streaming resolution and FPS settings
 
-From then on, select that icon in the HOME Menu: LunaNX opens, signs you in and starts the game.
+LunaNX streams in 720p at 60 FPS, and since 3.1.3 you can switch to 30 FPS.
 
-**A shortcut for LunaNX itself:** in step 3, choose **Add LunaNX to the HOME Menu** instead.
-That icon always starts LunaNX as an application, with all of the console's memory, without
-holding **R** on a game.
+Depending on your Luna subscription and the time of day you play, 60 FPS may work perfectly fine. However, if you want the most stable experience under all conditions and want to avoid frame skipping issues, switch to 30 FPS in **Settings › Frame rate**.
 
-**Good to know**
-- Shortcuts are small homebrew forwarders installed on the SD card. Like every forwarder, they
-  need **Atmosphère with signature patches**.
-- Keep **LunaNX.nro** at **sdmc:/switch/LunaNX/LunaNX.nro**: the shortcuts start it from there.
-- To remove a shortcut, delete it like any software: **System Settings → Data Management →
-  Manage Software**.
+**Recommendation:**
+- **30 FPS:** recommended for maximum stability and compatibility.
+- **60 FPS:** available for users who want smoother gameplay. Performance may vary depending on your subscription and playing conditions.
+- **Resolution:** the Switch decodes the stream in software, so LunaNX stays at 720p. The 2K (1440p) and 4K (2160p) options, anticipating future Amazon Luna support, are in [LunaONE](https://github.com/kazar-root/LunaONE) for computers, phones and TVs.
 
-Thanks to **@sdiraimondo** for the idea. Everything else is unchanged from 3.1.1.
+If you experience frame skipping, switching to 30 FPS is the recommended workaround.
+
+## Also in LunaNX since 3.1.2: HOME Menu shortcuts
+
+Put any Luna game on the Switch HOME Menu: in the library, select the game, go up to **Main menu**
+(top left), press **A**, choose **Create a shortcut**, then **Create**. The game's icon then starts
+it straight in LunaNX. Shortcuts need Atmosphère with signature patches.
 
 ## Install or update
 
@@ -43,18 +37,17 @@ Saved sessions and settings are kept when replacing the NRO. Keep LunaNX.nro at
 
 ## Validation and integrity
 
-Tested on a Switch: game shortcuts are created in the HOME Menu and start their game in LunaNX.
 The source/NRO integrity check passes (`scripts/provenance.py verify`).
 
 SHA-256 of **LunaNX.nro**:
 
 ```text
-7d134cbd967498acd7305ed59d7cd14f3b3c22d170e7ceca6cf5bd50e8f2584b
+075392f1dc8c0f80bade0f3392b3bdf77029f84dffb529d804b0e53629a1dd52
 ```
 
 **Downloads:** LunaNX.nro.
-The exact corresponding source is available from this **v3.1.2** tag and GitHub's source archives.
-Changes since 3.1 are listed in [CHANGELOG.md](https://github.com/kazar-root/LunaNX/blob/v3.1.2/CHANGELOG.md).
+The exact corresponding source is available from this **v3.1.3** tag and GitHub's source archives.
+Changes since 3.1 are listed in [CHANGELOG.md](https://github.com/kazar-root/LunaNX/blob/v3.1.3/CHANGELOG.md).
 
 **Creator:** KazaR-RooT · **License:** GPL-3.0 ·
-[Third-party credits](https://github.com/kazar-root/LunaNX/blob/v3.1.2/THIRD_PARTY_NOTICES.md)
+[Third-party credits](https://github.com/kazar-root/LunaNX/blob/v3.1.3/THIRD_PARTY_NOTICES.md)

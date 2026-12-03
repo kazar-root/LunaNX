@@ -32,6 +32,7 @@ const std::vector<std::string> kVolumeValues = {"400", "800", "1200", "1600"};
 const std::vector<std::string> kBufferValues = {"30", "40", "60", "100"};
 const std::vector<std::string> kLayoutCodes = {"Switch", "Xbox"};
 const std::vector<std::string> kLibraryCodes = {"Covers", "List"};
+const std::vector<std::string> kRateCodes = {"720p60", "720p30"};
 
 } // namespace
 
@@ -168,6 +169,16 @@ SettingsView::SettingsView(std::function<void()> on_signed_out)
                       Save();
                   });
     list->addView(library);
+
+    // 60 images par seconde, ou 30 pour la stabilité maximale : sans saccades même
+    // quand Luna est chargé.
+    auto* rate = new brls::SelectorCell();
+    rate->init(Tr("Images par seconde"), {"60 FPS", Tr("30 FPS (le plus stable)")},
+               IndexOf(kRateCodes, settings_.preset_id), [this](int index) {
+                   settings_ = ApplyStreamPreset(settings_, kRateCodes[index]);
+                   Save();
+               });
+    list->addView(rate);
 
     auto* region = new brls::SelectorCell();
     region->init(Tr("Région du serveur"), kRegionCodes, IndexOf(kRegionCodes, settings_.region),

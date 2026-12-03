@@ -51,10 +51,11 @@ bool OneOf(const std::string& value, std::initializer_list<const char*> allowed)
 
 StreamSettings Normalize(StreamSettings settings)
 {
-    // Réglages fixes, non proposés dans l'interface : 720p 60 i/s, décodeur logiciel et
-    // traitement adaptatif, la combinaison la plus fluide sur Switch. Ils remplacent toute
-    // valeur enregistrée par une version précédente.
-    settings.preset_id = "720p60";
+    // 720p à 60 i/s, ou à 30 i/s pour la stabilité maximale (choisi dans les réglages).
+    // Décodeur logiciel et traitement adaptatif restent fixes : la combinaison la plus
+    // fluide sur Switch. Ils remplacent toute valeur enregistrée par une version précédente.
+    if (!OneOf(settings.preset_id, {"720p60", "720p30"}))
+        settings.preset_id = "720p60";
     settings.video_backend = "Software";
     settings.image_quality_mode = "Adaptive";
     settings = ApplyStreamPreset(settings, settings.preset_id);
@@ -85,9 +86,12 @@ const std::vector<StreamSettings>& StreamPresets()
         p720.height = 720;
         p720.bitrate_kbps = 10000;
 
-        StreamSettings p1080;
+        StreamSettings p720_30 = p720;
+        p720_30.preset_id = "720p30";
+        p720_30.label = "720p · 30 i/s";
+        p720_30.fps = 30;
 
-        return std::vector<StreamSettings> {p720, p1080};
+        return std::vector<StreamSettings> {p720, p720_30};
     }();
     return presets;
 }
@@ -98,7 +102,7 @@ StreamSettings ApplyStreamPreset(const StreamSettings& current, const std::strin
     const auto& presets = StreamPresets();
     auto found = std::find_if(presets.begin(), presets.end(),
                               [&preset_id](const StreamSettings& p) { return p.preset_id == preset_id; });
-    const StreamSettings& preset = found != presets.end() ? *found : presets.back();
+    const StreamSettings& preset = found != presets.end() ? *found : presets.front();
     result.preset_id = preset.preset_id;
     result.label = preset.label;
     result.width = preset.width;

@@ -1,12 +1,12 @@
 <p align="center">
-  <img src="resources/img/lunanx_logo.png" width="260" alt="LunaNX 3.1.1 logo">
+  <img src="resources/img/lunanx_logo.png" width="260" alt="LunaNX 3.1.3 logo">
 </p>
 
-<h1 align="center">LunaNX 3.1.1</h1>
+<h1 align="center">LunaNX 3.1.3</h1>
 <p align="center"><strong>Amazon Luna cloud gaming on Nintendo Switch</strong></p>
 
 <p align="center">
-  <a href="https://github.com/kazar-root/LunaNX/releases/tag/v3.1.1"><img src="https://img.shields.io/badge/release-v3.1.1-8955ff" alt="Release v3.1.1"></a>
+  <a href="https://github.com/kazar-root/LunaNX/releases/tag/v3.1.3"><img src="https://img.shields.io/badge/release-v3.1.3-8955ff" alt="Release v3.1.3"></a>
   <img src="https://img.shields.io/badge/platform-Nintendo%20Switch%20Homebrew-e60012" alt="Nintendo Switch homebrew">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue" alt="GPL-3.0 license"></a>
 </p>
@@ -17,13 +17,19 @@ with Joy-Con, a Pro Controller or the console in handheld mode.
 
 **Created by KazaR-RooT.** This is the official LunaNX repository.
 
-**[Download LunaNX 3.1.2](https://github.com/kazar-root/LunaNX/releases/tag/v3.1.2)** ·
+**[Download LunaNX 3.1.3](https://github.com/kazar-root/LunaNX/releases/tag/v3.1.3)** ·
 [Installation guide](INSTALLATION.md) · [Release notes](RELEASE_NOTES.md) · [Report an issue](https://github.com/kazar-root/LunaNX/issues)
 
 > LunaNX is an unofficial community project, independent of Amazon and Nintendo. You need
 > your own Amazon account with access to Luna. Available games depend on your country and subscription.
 
 ![LunaNX 3.0 library and Top 10](docs/screenshots/v3/library.jpg)
+
+## What's new in 3.1.3
+
+- **Choose 30 or 60 FPS.** **Settings › Frame rate** now offers 30 FPS, the most stable choice
+  when Luna is busy and frames skip. 60 FPS stays the default. See
+  [Streaming resolution and FPS settings](#streaming-resolution-and-fps-settings).
 
 ## What's new in 3.1.2
 
@@ -87,6 +93,19 @@ with Joy-Con, a Pro Controller or the console in handheld mode.
   and launch status. Country choices show country names only, the settings scrollbar has its
   own space, and a small white version label appears only on the main library screen.
 
+## Streaming resolution and FPS settings
+
+LunaNX streams in 720p at 60 FPS, and since 3.1.3 you can switch to 30 FPS.
+
+Depending on your Luna subscription and the time of day you play, 60 FPS may work perfectly fine. However, if you want the most stable experience under all conditions and want to avoid frame skipping issues, switch to 30 FPS in **Settings › Frame rate**.
+
+**Recommendation:**
+- **30 FPS:** recommended for maximum stability and compatibility.
+- **60 FPS:** available for users who want smoother gameplay. Performance may vary depending on your subscription and playing conditions.
+- **Resolution:** the Switch decodes the stream in software, so LunaNX stays at 720p. The 2K (1440p) and 4K (2160p) options, anticipating future Amazon Luna support, are in [LunaONE](https://github.com/kazar-root/LunaONE) for computers, phones and TVs.
+
+If you experience frame skipping, switching to 30 FPS is the recommended workaround.
+
 ## Screenshots
 
 These are real console captures supplied by the creator. The interface supports multiple
@@ -104,7 +123,7 @@ languages; individual captures may show different language settings.
 
 ## Get started
 
-1. Download **LunaNX.nro** from the [3.1.1 release](https://github.com/kazar-root/LunaNX/releases/tag/v3.1.1).
+1. Download **LunaNX.nro** from the [latest release](https://github.com/kazar-root/LunaNX/releases/latest).
 2. Copy it to **sdmc:/switch/LunaNX/LunaNX.nro**.
 3. Open the Homebrew Menu in **application mode**: hold **R** while launching a game, then select LunaNX.
 4. Choose your country and **Simplified sign-in (Amazon code)**. Confirm the code on Amazon;
@@ -138,7 +157,7 @@ password only on the official Amazon page shown by LunaNX.
 
 ## Features and compatibility
 
-- H.264 video at **720p / 60 FPS**, stereo audio and stream bitrate adapted to the connection.
+- H.264 video at **720p / 60 FPS**, or 30 FPS for maximum stability (see [Streaming resolution and FPS settings](#streaming-resolution-and-fps-settings)), stereo audio and stream bitrate adapted to the connection.
 - Automatic server selection using measured latency, with manual region selection available.
 - Joy-Con, Pro Controller, handheld controls and rumble. Switch and Xbox button layouts.
 - USB keyboard and mouse in game, on the console or the dock.
