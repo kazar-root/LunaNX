@@ -25,6 +25,10 @@ with Joy-Con, a Pro Controller or the console in handheld mode.
 
 ![LunaNX 3.0 library and Top 10](docs/screenshots/v3/library.jpg)
 
+**You can even play Warhammer 40,000: Space Marine 2 on the Switch with LunaNX, since December 4, 2026.**
+
+![Warhammer 40,000: Space Marine 2 in the LunaNX library on a Nintendo Switch](docs/screenshots/v3/space-marine-2.jpg)
+
 ## What's new in 3.1.3
 
 - **Choose 30 or 60 FPS.** **Settings › Frame rate** now offers 30 FPS, the most stable choice
