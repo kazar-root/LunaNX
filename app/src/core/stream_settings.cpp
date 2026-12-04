@@ -78,6 +78,8 @@ StreamSettings Normalize(StreamSettings settings)
         settings.amazon_market.clear();
     if (settings.region.empty())
         settings.region = "Auto";
+    if (!OneOf(settings.rumble_strength, {"High", "Low"}))
+        settings.rumble_strength = "High";
     return settings;
 }
 
@@ -159,6 +161,7 @@ StreamSettings LoadStreamSettings()
     settings.library_layout = JsonField(r, "library_layout", settings.library_layout);
     settings.amazon_market = JsonField(r, "amazon_market", settings.amazon_market);
     settings.language = JsonField(r, "language", settings.language);
+    settings.rumble_strength = JsonField(r, "rumble_strength", settings.rumble_strength);
     return Normalize(settings);
 }
 
@@ -183,6 +186,7 @@ bool SaveStreamSettings(const StreamSettings& settings)
     json_object_set_new(r, "library_layout", json_string(clean.library_layout.c_str()));
     json_object_set_new(r, "language", json_string(clean.language.c_str()));
     json_object_set_new(r, "amazon_market", json_string(clean.amazon_market.c_str()));
+    json_object_set_new(r, "rumble_strength", json_string(clean.rumble_strength.c_str()));
 
     char* text = json_dumps(r, JSON_INDENT(2));
     if (!text)

@@ -47,6 +47,8 @@ struct StreamSettings
     std::string library_layout = "Covers";
     // Langue de l'interface (code de UiLanguageOptions), anglais au premier lancement.
     std::string language = "en";
+    // Vibrations : "High" (intensité demandée par le jeu) ou "Low" (moitié).
+    std::string rumble_strength = "High";
 };
 
 const std::vector<StreamSettings>& StreamPresets();

@@ -103,6 +103,7 @@ LunaStreamSession::LunaStreamSession(std::shared_ptr<const luna::LunaClient> cli
       settings_(LoadStreamSettings())
 {
     SetStreamDiagnosticsEnabled(settings_.debug_diagnostics);
+    rumble_.SetScale(settings_.rumble_strength == "Low" ? 0.5f : 1.0f);
     peer_init();
 #ifdef __SWITCH2__
     renderer_ = std::make_unique<VulkanVideoRenderer>();

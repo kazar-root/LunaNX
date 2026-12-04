@@ -33,6 +33,7 @@ const std::vector<std::string> kBufferValues = {"30", "40", "60", "100"};
 const std::vector<std::string> kLayoutCodes = {"Switch", "Xbox"};
 const std::vector<std::string> kLibraryCodes = {"Covers", "List"};
 const std::vector<std::string> kRateSuffixes = {"60", "30"};
+const std::vector<std::string> kRumbleCodes = {"High", "Low"};
 #ifdef __SWITCH2__
 const std::vector<std::string> kResolutionCodes = {"1080p", "720p"};
 #endif
@@ -218,6 +219,14 @@ SettingsView::SettingsView(std::function<void()> on_signed_out)
                      Save();
                  });
     list->addView(layout);
+
+    auto* rumble = new brls::SelectorCell();
+    rumble->init(Tr("Intensité des vibrations"), {Tr("Forte"), Tr("Faible")},
+                 IndexOf(kRumbleCodes, settings_.rumble_strength), [this](int index) {
+                     settings_.rumble_strength = kRumbleCodes[index];
+                     Save();
+                 });
+    list->addView(rumble);
 
     auto* audio = new brls::BooleanCell();
     audio->init(Tr("Son"), settings_.audio_enabled, [this](bool on) {
