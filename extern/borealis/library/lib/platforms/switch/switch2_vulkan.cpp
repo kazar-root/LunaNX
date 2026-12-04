@@ -46,10 +46,30 @@ void Switch2VulkanContext::check(VkResult rc, const char* operation)
     }
 }
 
+// 120 Hz and VRR only for the handheld screen. Docked, either request lets VI2 pick a
+// 120 Hz TV mode, which can cost resolution for the whole system (720p120 rather than
+// 1080p60 on a display that has no 1080p120), home screen included.
+static AppletOperationMode requestedFrameRateMode = AppletOperationMode_Handheld;
+static bool frameRatesRequested = false;
+
+static void requestFrameRates()
+{
+    const AppletOperationMode mode = appletGetOperationMode();
+    if (frameRatesRequested && mode == requestedFrameRateMode)
+        return;
+    const bool handheld = mode == AppletOperationMode_Handheld;
+    const Result rc = handheld ? nwindowSetFrameRates(nwindowGetDefault(), 120, 60, true)
+                               : nwindowSetFrameRates(nwindowGetDefault(), 60, 60, false);
+    brls::Logger::info("SWITCH2_VULKAN: frame rates for {} mode rc=0x{:x}", handheld ? "handheld" : "docked", rc);
+    requestedFrameRateMode = mode;
+    frameRatesRequested    = true;
+}
+
 Switch2VulkanContext::Switch2VulkanContext()
 {
     nwindowSetModeDimensions(nwindowGetDefault(), 0, 0, 0, 0);
-    nwindowSetFrameRates(nwindowGetDefault(), 120, 60, true);
+    frameRatesRequested = false;
+    requestFrameRates();
     const char* instanceExtensions[] = { VK_KHR_SURFACE_EXTENSION_NAME, VK_NN_VI_SURFACE_EXTENSION_NAME };
     VkApplicationInfo app { VK_STRUCTURE_TYPE_APPLICATION_INFO };
     app.pApplicationName = "Borealis";
@@ -692,10 +712,12 @@ void SDLVideoContext::resetState() { }
 void SDLVideoContext::setSwapInterval(int interval)
 {
     VideoContext::swapInterval = interval;
-    nwindowSetFrameRates(nwindowGetDefault(), 120, 60, true);
+    frameRatesRequested = false;
+    requestFrameRates();
 }
 void SDLVideoContext::beginFrame()
 {
+    requestFrameRates();
     context->begin();
     if (Application::windowWidth != context->extent.width || Application::windowHeight != context->extent.height)
         Application::setWindowSize(context->extent.width, context->extent.height);
