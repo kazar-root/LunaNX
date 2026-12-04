@@ -1562,8 +1562,9 @@ void LibraryView::ShowMainMenu()
             actions.push_back([this] { SelectSection(Section::Premium); });
         }
     }
-#ifdef __SWITCH__
-    // Raccourcis du menu HOME : le jeu choisi, et LunaNX lui-même.
+#if defined(__SWITCH__) && !defined(__SWITCH2__)
+    // Raccourcis du menu HOME : le jeu choisi, et LunaNX lui-même. Pas sur Switch 2 :
+    // installer un raccourci demande Atmosphère et ses patchs de signature.
     if (const luna::Game* game = FindSectionGame(selected_id_); game && !shortcuts::GameKey(*game).empty())
     {
         const luna::Game chosen = *game;

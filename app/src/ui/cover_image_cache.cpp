@@ -38,11 +38,24 @@ namespace
 {
 
 constexpr const char* kFallbackCoverRes = "img/lunanx_cover.png";
+#ifdef __SWITCH2__
+// Images 1,5 fois plus larges (voir plus bas) : 2,25 fois plus d'octets pour autant d'images.
+constexpr size_t kMemoryCacheLimit = 36 * 1024 * 1024;
+#else
 constexpr size_t kMemoryCacheLimit = 16 * 1024 * 1024;
+#endif
 constexpr size_t kMaximumCachedImageSize = 6 * 1024 * 1024;
 constexpr int kImageWorkerCount = 3;
+#ifdef __SWITCH2__
+// L'interface est dessinée en 1080p (ou plus en mode TV) : images 1,5 fois plus larges.
+constexpr int kAvatarWidth = 144;
+constexpr int kPosterWidth = 450;
+constexpr int kGalleryWidth = 1680;
+#else
+constexpr int kAvatarWidth = 96;
 constexpr int kPosterWidth = 300;
 constexpr int kGalleryWidth = 1120;
+#endif
 
 enum class ImagePriority : int
 {
@@ -557,7 +570,8 @@ void SetCachedRemoteImage(
 
 void SetCachedAvatarImage(brls::Image* image, const std::string& image_url)
 {
-    SetCachedRemoteImage(image, ResizeAmazonImageUrl(image_url, 96), 96, ImagePriority::Critical);
+    SetCachedRemoteImage(image, ResizeAmazonImageUrl(image_url, kAvatarWidth), kAvatarWidth,
+                         ImagePriority::Critical);
 }
 
 void SetCachedPosterImage(brls::Image* image, const std::string& image_url)

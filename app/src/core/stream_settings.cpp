@@ -52,10 +52,17 @@ bool OneOf(const std::string& value, std::initializer_list<const char*> allowed)
 StreamSettings Normalize(StreamSettings settings)
 {
     // 720p à 60 i/s, ou à 30 i/s pour la stabilité maximale (choisi dans les réglages).
+    // Sur Switch 2, la résolution (1080p par défaut, ou 720p) se choisit à part.
     // Décodeur logiciel et traitement adaptatif restent fixes : la combinaison la plus
     // fluide sur Switch. Ils remplacent toute valeur enregistrée par une version précédente.
-    if (!OneOf(settings.preset_id, {"720p60", "720p30"}))
-        settings.preset_id = "720p60";
+#ifdef __SWITCH2__
+    if (!OneOf(settings.resolution, {"1080p", "720p"}))
+        settings.resolution = "1080p";
+#else
+    settings.resolution = "720p";
+#endif
+    const bool rate30 = OneOf(settings.preset_id, {"720p30", "1080p30"});
+    settings.preset_id = settings.resolution + (rate30 ? "30" : "60");
     settings.video_backend = "Software";
     settings.image_quality_mode = "Adaptive";
     settings = ApplyStreamPreset(settings, settings.preset_id);
@@ -71,6 +78,8 @@ StreamSettings Normalize(StreamSettings settings)
         settings.amazon_market.clear();
     if (settings.region.empty())
         settings.region = "Auto";
+    if (!OneOf(settings.rumble_strength, {"High", "Low"}))
+        settings.rumble_strength = "High";
     return settings;
 }
 
@@ -91,7 +100,22 @@ const std::vector<StreamSettings>& StreamPresets()
         p720_30.label = "720p · 30 i/s";
         p720_30.fps = 30;
 
-        return std::vector<StreamSettings> {p720, p720_30};
+        // Switch 2 seulement (Normalize garde le 720p sur Switch). Débit de départ du
+        // client web de Luna en 1080p.
+        StreamSettings p1080;
+        p1080.preset_id = "1080p60";
+        p1080.label = "1080p · 60 i/s";
+        p1080.width = 1920;
+        p1080.height = 1080;
+        p1080.fps = 60;
+        p1080.bitrate_kbps = 15000;
+
+        StreamSettings p1080_30 = p1080;
+        p1080_30.preset_id = "1080p30";
+        p1080_30.label = "1080p · 30 i/s";
+        p1080_30.fps = 30;
+
+        return std::vector<StreamSettings> {p720, p720_30, p1080, p1080_30};
     }();
     return presets;
 }
@@ -122,6 +146,10 @@ StreamSettings LoadStreamSettings()
 
     json_t* r = root.get();
     settings.preset_id = JsonField(r, "preset", settings.preset_id);
+#ifdef __SWITCH2__
+    // Absent des réglages d'avant ce choix : 1080p par défaut.
+    settings.resolution = JsonField(r, "resolution", settings.resolution);
+#endif
     settings.region = JsonField(r, "region", settings.region);
     settings.audio_enabled = JsonBool(r, "audio_enabled", settings.audio_enabled);
     settings.audio_volume = JsonInt(r, "audio_volume", settings.audio_volume);
@@ -133,6 +161,7 @@ StreamSettings LoadStreamSettings()
     settings.library_layout = JsonField(r, "library_layout", settings.library_layout);
     settings.amazon_market = JsonField(r, "amazon_market", settings.amazon_market);
     settings.language = JsonField(r, "language", settings.language);
+    settings.rumble_strength = JsonField(r, "rumble_strength", settings.rumble_strength);
     return Normalize(settings);
 }
 
@@ -143,6 +172,9 @@ bool SaveStreamSettings(const StreamSettings& settings)
     JsonPtr root(json_object(), &json_decref);
     json_t* r = root.get();
     json_object_set_new(r, "preset", json_string(clean.preset_id.c_str()));
+#ifdef __SWITCH2__
+    json_object_set_new(r, "resolution", json_string(clean.resolution.c_str()));
+#endif
     json_object_set_new(r, "region", json_string(clean.region.c_str()));
     json_object_set_new(r, "audio_enabled", json_boolean(clean.audio_enabled));
     json_object_set_new(r, "audio_volume", json_integer(clean.audio_volume));
@@ -154,6 +186,7 @@ bool SaveStreamSettings(const StreamSettings& settings)
     json_object_set_new(r, "library_layout", json_string(clean.library_layout.c_str()));
     json_object_set_new(r, "language", json_string(clean.language.c_str()));
     json_object_set_new(r, "amazon_market", json_string(clean.amazon_market.c_str()));
+    json_object_set_new(r, "rumble_strength", json_string(clean.rumble_strength.c_str()));
 
     char* text = json_dumps(r, JSON_INDENT(2));
     if (!text)

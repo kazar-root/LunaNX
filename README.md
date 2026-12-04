@@ -209,6 +209,22 @@ bash build.sh
 
 The resulting file is **build/LunaNX.nro**. Host test instructions are in [tests/README.md](tests/README.md).
 
+### Switch 2
+
+The Switch 2 version is built with [ounce-devkit](https://github.com/ouncebrew/ounce-devkit)
+(libounce and its Vulkan driver, OunceVK) installed in the same devkitPro, plus
+`glslangValidator` on the host. It reuses
+the Switch portlibs above (curl, Jansson, zlib, bzip2) and fetches SDL3 during configuration:
+
+```sh
+bash build.sh --switch2
+```
+
+The resulting file is **build/switch2/LunaNX.nro**. It draws the interface and the video with Vulkan
+instead of deko3d. HOME Menu shortcuts are not offered on Switch 2. The interface follows the
+console's display (1080p in handheld mode), and **Settings → Stream resolution** chooses a 1080p
+(default) or 720p stream.
+
 ## Credits and license
 
 **LunaNX is created by KazaR-RooT** and released under [GPL-3.0](LICENSE). Preserve the original
