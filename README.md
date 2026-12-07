@@ -11,7 +11,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue" alt="GPL-3.0 license"></a>
 </p>
 
-Play your Amazon Luna library directly on a homebrew-enabled Nintendo Switch, with no PC
+Play your Amazon Luna library directly on a homebrew-enabled Nintendo Switch and Switch 2, with no PC
 streaming host required. Browse your games, sign in with an Amazon code and start playing
 with Joy-Con, a Pro Controller or the console in handheld mode.
 
