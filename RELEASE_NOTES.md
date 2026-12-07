@@ -27,6 +27,11 @@ library (libounce) and draws with Vulkan instead of deko3d.
   library's pages, as in LunaONE.
 - **Settings › Rumble strength**: High or Low.
 
+<p align="center">
+  <img src="https://raw.githubusercontent.com/kazar-root/LunaNX/main/docs/screenshots/v3/fallout4-keyboard.jpg" width="80%" alt="The on-screen keyboard over Fallout 4 GOTY on a Nintendo Switch">
+</p>
+<p align="center"><sub>The on-screen keyboard in Fallout 4 GOTY on a Nintendo Switch.</sub></p>
+
 ## Fixed
 
 - **The D-pad no longer acts as a stick.** Until 3.1.3 it also pushed the left stick, which

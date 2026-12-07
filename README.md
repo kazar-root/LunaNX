@@ -56,6 +56,9 @@ A new version, with Nintendo Switch 2 support and an on-screen keyboard that wor
   the D-pad, **Settings › D-pad as left stick** makes it push the left stick instead.
 - **Settings › Rumble strength**: High or Low. Controllers no longer rumble faintly at startup.
 
+![The on-screen keyboard over Fallout 4 GOTY on a Nintendo Switch: the character's name, "hello world", typed in game](docs/screenshots/v3/fallout4-keyboard.jpg)
+<p align="center"><sub>The on-screen keyboard in Fallout 4 GOTY on a Nintendo Switch: the name typed with the keyboard reaches the game's registration form.</sub></p>
+
 ## What's new in 3.1.3
 
 - **Choose 30 or 60 FPS.** **Settings › Frame rate** now offers 30 FPS, the most stable choice
