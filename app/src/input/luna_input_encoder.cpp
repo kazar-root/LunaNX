@@ -87,6 +87,22 @@ std::uint64_t TriggerToLuna(std::uint8_t value)
 
 } // namespace
 
+GamepadState DpadAsLeftStick(GamepadState state)
+{
+    const int x = ((state.buttons & kDpadRight) ? 1 : 0) - ((state.buttons & kDpadLeft) ? 1 : 0);
+    const int y = ((state.buttons & kDpadUp) ? 1 : 0) - ((state.buttons & kDpadDown) ? 1 : 0);
+    state.buttons = static_cast<std::uint16_t>(state.buttons & ~(kDpadUp | kDpadDown | kDpadLeft | kDpadRight));
+    const auto stick_x = static_cast<std::int16_t>(x * (y ? 23170 : 32767));
+    const auto stick_y = static_cast<std::int16_t>(y * (x ? 23170 : 32767));
+    const auto length = [](long a, long b) { return a * a + b * b; };
+    if ((x || y) && length(stick_x, stick_y) >= length(state.left_x, state.left_y))
+    {
+        state.left_x = stick_x;
+        state.left_y = stick_y;
+    }
+    return state;
+}
+
 std::int16_t AxisToXInput(float value)
 {
     const float clamped = std::clamp(value, -1.0f, 1.0f);

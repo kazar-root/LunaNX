@@ -5,7 +5,14 @@ if (NOT DEFINED ENV{DEVKITPRO})
 endif ()
 
 set(DEVKITPRO $ENV{DEVKITPRO})
-set(CMAKE_TOOLCHAIN_FILE ${DEVKITPRO}/cmake/Switch.cmake CACHE FILEPATH "devkitPro Switch toolchain")
+# -DPLATFORM_SWITCH2=ON builds the Switch 2 version with libounce and OunceVK (Vulkan) in
+# place of libnx and deko3d. Use a separate build directory (build.sh --switch2).
+option(PLATFORM_SWITCH2 "Build for Switch 2 (libounce, Vulkan)" OFF)
+if (PLATFORM_SWITCH2)
+    set(CMAKE_TOOLCHAIN_FILE ${DEVKITPRO}/libounce/cmake/Switch2.cmake CACHE FILEPATH "Switch 2 toolchain (libounce)")
+else ()
+    set(CMAKE_TOOLCHAIN_FILE ${DEVKITPRO}/cmake/Switch.cmake CACHE FILEPATH "devkitPro Switch toolchain")
+endif ()
 
 project(LunaNX LANGUAGES C CXX)
 
@@ -13,8 +20,16 @@ set(PLATFORM_SWITCH ON)
 # Une seule application deko3d : décodage NVDEC sans copie ou envoi YUV logiciel,
 # le choix se fait à l'exécution dans les réglages.
 set(USE_GLFW OFF CACHE BOOL "" FORCE)
-set(USE_DEKO3D ON CACHE BOOL "" FORCE)
-set(BOREALIS_USE_DEKO3D ON CACHE BOOL "" FORCE)
+if (PLATFORM_SWITCH2)
+    # Borealis dessine en Vulkan ; SDL3 ne fournit que la fenêtre native.
+    set(USE_DEKO3D OFF CACHE BOOL "" FORCE)
+    set(BOREALIS_USE_DEKO3D OFF CACHE BOOL "" FORCE)
+    set(BOREALIS_USE_VULKAN ON CACHE BOOL "" FORCE)
+    set(USE_SDL3 ON CACHE BOOL "" FORCE)
+else ()
+    set(USE_DEKO3D ON CACHE BOOL "" FORCE)
+    set(BOREALIS_USE_DEKO3D ON CACHE BOOL "" FORCE)
+endif ()
 set(USE_GLES2 OFF CACHE BOOL "" FORCE)
 set(USE_SDL2 OFF)
 set(USE_GLES3 OFF CACHE BOOL "")
@@ -35,6 +50,25 @@ add_compile_options(
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(CURL REQUIRED IMPORTED_TARGET libcurl)
 pkg_check_modules(JANSSON REQUIRED IMPORTED_TARGET jansson)
+
+if (PLATFORM_SWITCH2)
+    # Borealis's Switch 2 window comes from XITRIX's SDL fork, at the commit
+    # Moonlight-Switch uses. Borealis does not add its own copy when SDL3::SDL3 exists.
+    include(FetchContent)
+    FetchContent_Declare(SDL3
+        URL https://github.com/XITRIX/SDL/archive/cca2894a6791954a1bbe5a5b502c6b6322535c58.tar.gz
+        URL_HASH SHA256=bb14e2a21a40c5a62539b85228a2725bc9c2519c993267c834188dae1498bc38)
+    set(SDL_SHARED OFF CACHE BOOL "" FORCE)
+    set(SDL_STATIC ON CACHE BOOL "" FORCE)
+    set(SDL_TEST_LIBRARY OFF CACHE BOOL "" FORCE)
+    set(SDL_TESTS OFF CACHE BOOL "" FORCE)
+    foreach (feature OPENGL OPENGLES OPENGL_EGL VULKAN GPU RENDER_GPU)
+        set(SDL_${feature} OFF CACHE BOOL "" FORCE)
+    endforeach ()
+    set(CMAKE_DISABLE_PRECOMPILE_HEADERS ON)
+    FetchContent_MakeAvailable(SDL3)
+    add_compile_definitions(PLATFORM_SWITCH PLATFORM_SWITCH2)
+endif ()
 
 add_subdirectory(extern/borealis/library)
 add_subdirectory(extern/libpeer)
@@ -88,6 +122,34 @@ target_link_directories(${PROJECT_NAME} BEFORE PRIVATE
     ${CMAKE_BINARY_DIR}/dist/lib
     ${CMAKE_CURRENT_SOURCE_DIR}/extern/ffmpeg/lib)
 
+if (PLATFORM_SWITCH2)
+    target_compile_definitions(${PROJECT_NAME} PRIVATE
+        PLATFORM_SWITCH PLATFORM_SWITCH2 __SWITCH__ HAS_SOCKLEN_T=1
+        BOREALIS_USE_VULKAN VK_USE_PLATFORM_VI_NN)
+
+    # Shaders Vulkan de la vidéo, en SPIR-V dans un en-tête généré.
+    find_program(LUNANX_GLSLANG NAMES glslangValidator REQUIRED)
+    set(VIDEO_SPIRV_DIR "${CMAKE_BINARY_DIR}/video_spirv")
+    set(VIDEO_SPIRV_HEADER "${VIDEO_SPIRV_DIR}/lunanx_video_spirv.hpp")
+    set(VIDEO_SHADER_DIR "${CMAKE_CURRENT_SOURCE_DIR}/app/src/stream/vulkan")
+    add_custom_command(
+        OUTPUT "${VIDEO_SPIRV_HEADER}"
+        COMMAND ${CMAKE_COMMAND} -E make_directory "${VIDEO_SPIRV_DIR}"
+        COMMAND ${LUNANX_GLSLANG} -V --target-env vulkan1.1 -S vert --vn lunanx_video_vsh
+            -o "${VIDEO_SPIRV_DIR}/vsh.inc" "${VIDEO_SHADER_DIR}/video_vsh.glsl"
+        COMMAND ${LUNANX_GLSLANG} -V --target-env vulkan1.1 -S frag --vn lunanx_video_fsh
+            -o "${VIDEO_SPIRV_DIR}/fsh.inc" "${VIDEO_SHADER_DIR}/video_fsh.glsl"
+        COMMAND ${LUNANX_GLSLANG} -V --target-env vulkan1.1 -S frag --vn lunanx_video_texel_fsh
+            -DTEXEL_BUFFER_SAMPLING=1 -o "${VIDEO_SPIRV_DIR}/texel_fsh.inc" "${VIDEO_SHADER_DIR}/video_fsh.glsl"
+        COMMAND ${CMAKE_COMMAND} -DOUT=${VIDEO_SPIRV_HEADER} -DDIR=${VIDEO_SPIRV_DIR}
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/scripts/switch2_spirv_header.cmake"
+        DEPENDS "${VIDEO_SHADER_DIR}/video_vsh.glsl" "${VIDEO_SHADER_DIR}/video_fsh.glsl"
+            scripts/switch2_spirv_header.cmake
+        VERBATIM)
+    add_custom_target(LunaNX_video_spirv DEPENDS "${VIDEO_SPIRV_HEADER}")
+    add_dependencies(${PROJECT_NAME} LunaNX_video_spirv)
+    target_include_directories(${PROJECT_NAME} PRIVATE "${VIDEO_SPIRV_DIR}")
+else ()
 target_compile_definitions(${PROJECT_NAME} PRIVATE
     PLATFORM_SWITCH __SWITCH__ HAS_SOCKLEN_T=1
     USE_DK_RENDERER BOREALIS_USE_DEKO3D LUNANX_ENABLE_NVDEC)
@@ -111,6 +173,7 @@ foreach (shader IN ITEMS "vert;fill_vsh;${BOREALIS_SHADERS}/fill_vsh.glsl"
     execute_process(COMMAND ${NX_UAM_EXE} -s ${stage} -o "${SHADER_OUT}/${name}.dksh" "${source}"
                     COMMAND_ERROR_IS_FATAL ANY)
 endforeach ()
+endif ()
 
 target_compile_options(${PROJECT_NAME} PRIVATE
     -Wall -Wextra -Wno-unused-parameter -ffunction-sections -fdata-sections)
@@ -124,13 +187,17 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
     z bz2)
 
 set(PROJECT_AUTHOR "KazaR-RooT")
-set(PROJECT_VERSION_STRING "3.1.3")
+set(PROJECT_VERSION_STRING "4.0.0")
 set(PROJECT_ICON ${CMAKE_CURRENT_SOURCE_DIR}/resources/icon/icon.jpg)
 set(PROJECT_ROMFS_DIR ${CMAKE_BINARY_DIR}/romfs)
 
 # HOME Menu shortcuts start a small forwarder (forwarder/, derived from
 # nx-hbloader): its NSO, NPDM and NACP travel in the romfs under fwd/, and LunaNX
 # builds each shortcut from them on the console.
+# Not on Switch 2: installing a shortcut needs Atmosphère's signature patches.
+set(LUNANX_NRO_DEPENDS ${PROJECT_NAME})
+set(LUNANX_ROMFS_PLATFORM)
+if (NOT PLATFORM_SWITCH2)
 find_program(LUNANX_ELF2NSO NAMES elf2nso HINTS "${DEVKITPRO}/tools/bin" REQUIRED)
 find_program(LUNANX_NPDMTOOL NAMES npdmtool HINTS "${DEVKITPRO}/tools/bin" REQUIRED)
 set(FORWARDER_OUT "${CMAKE_BINARY_DIR}/forwarder")
@@ -150,9 +217,17 @@ add_custom_command(
         "${FORWARDER_OUT}/default.nacp"
     DEPENDS forwarder/main.c forwarder/trampoline.s forwarder/hbl.json
     VERBATIM)
+list(APPEND LUNANX_NRO_DEPENDS
+    "${FORWARDER_OUT}/hbl.nso" "${FORWARDER_OUT}/hbl.npdm" "${FORWARDER_OUT}/default.nacp")
+set(LUNANX_ROMFS_PLATFORM
+    COMMAND ${CMAKE_COMMAND} -E copy_directory ${SHADER_OUT} ${PROJECT_ROMFS_DIR}/shaders
+    COMMAND ${CMAKE_COMMAND} -E make_directory ${PROJECT_ROMFS_DIR}/fwd
+    COMMAND ${CMAKE_COMMAND} -E copy "${FORWARDER_OUT}/hbl.nso" "${FORWARDER_OUT}/hbl.npdm"
+        "${FORWARDER_OUT}/default.nacp" ${PROJECT_ROMFS_DIR}/fwd)
+endif ()
 
 add_custom_target(${PROJECT_NAME}.nro
-    DEPENDS ${PROJECT_NAME} "${FORWARDER_OUT}/hbl.nso" "${FORWARDER_OUT}/hbl.npdm" "${FORWARDER_OUT}/default.nacp"
+    DEPENDS ${LUNANX_NRO_DEPENDS}
     COMMAND ${NX_NACPTOOL_EXE} --create "LunaNX" "${PROJECT_AUTHOR}" "${PROJECT_VERSION_STRING}"
         ${PROJECT_NAME}.nacp
     COMMAND ${CMAKE_COMMAND} -E remove_directory ${PROJECT_ROMFS_DIR}
@@ -165,10 +240,7 @@ add_custom_target(${PROJECT_NAME}.nro
     COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_CURRENT_SOURCE_DIR}/resources/img ${PROJECT_ROMFS_DIR}/img
     COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_CURRENT_SOURCE_DIR}/resources/font ${PROJECT_ROMFS_DIR}/font
     COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_CURRENT_SOURCE_DIR}/resources/material ${PROJECT_ROMFS_DIR}/material
-    COMMAND ${CMAKE_COMMAND} -E copy_directory ${SHADER_OUT} ${PROJECT_ROMFS_DIR}/shaders
-    COMMAND ${CMAKE_COMMAND} -E make_directory ${PROJECT_ROMFS_DIR}/fwd
-    COMMAND ${CMAKE_COMMAND} -E copy "${FORWARDER_OUT}/hbl.nso" "${FORWARDER_OUT}/hbl.npdm"
-        "${FORWARDER_OUT}/default.nacp" ${PROJECT_ROMFS_DIR}/fwd
+    ${LUNANX_ROMFS_PLATFORM}
     COMMAND ${NX_ELF2NRO_EXE} ${PROJECT_NAME}.elf ${PROJECT_NAME}.nro
         --icon=${PROJECT_ICON}
         --nacp=${PROJECT_NAME}.nacp

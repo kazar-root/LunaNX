@@ -71,7 +71,8 @@ class LibraryView : public brls::Box
     void RebuildSectionGames();
     void RefreshRecentGames();
     void RefreshCarousel(bool keep_selection);
-    void ChangePage(int delta);
+    void ChangePage(int delta, bool focus_carousel = true);
+    void UpdatePageButtons();
     void CycleSection(int delta);
     void SelectGame(const std::string& id);
     void UpdateSectionHeader();
@@ -119,7 +120,10 @@ class LibraryView : public brls::Box
     brls::Label* game_meta_ = nullptr;
     brls::Label* game_offer_ = nullptr;
     ui::ConsoleButton* play_button_ = nullptr;
+    // Dix jeux par page, comme dans LunaONE : « ‹  10 précédents », « 1 / 6 », « 10 suivants  › ».
+    ui::PageButton* previous_page_button_ = nullptr;
     brls::Label* page_label_ = nullptr;
+    ui::PageButton* next_page_button_ = nullptr;
     brls::Label* empty_label_ = nullptr;
 
     // Écrans de connexion, messages et liste simple.

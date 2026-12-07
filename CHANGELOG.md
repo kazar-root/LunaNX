@@ -1,5 +1,28 @@
 # Changelog
 
+## v4.0.0 — 2026-12-07
+
+- **Nintendo Switch 2** build (thanks to Zak Thompson, pull request #7): libounce and
+  OunceVK (Vulkan) instead of libnx and deko3d, Borealis updated to XITRIX's
+  moonlight_wiliwili line, SDL3 for the window. 1080p stream by default, 720p in
+  **Settings › Stream resolution**; the interface follows the console's display. HOME Menu
+  shortcuts are not offered on Switch 2. Release files: `LunaNX.nro` (Switch) and
+  `LunaNX-Switch2.nro` (Switch 2).
+- **30 FPS by default** on both consoles; 60 FPS in **Settings › Frame rate**. Saved settings
+  switch to 30 FPS once (`fps_reset_4_0`); 60 FPS chosen afterwards is kept.
+- **L + ZL + R + ZR** opens LunaONE's on-screen keyboard over the game, in the interface
+  language: each key is sent as it is typed (Shift around capitals and symbols), **+** sends
+  Enter and closes it, and taps on the console's screen type too. It replaces the console
+  keyboard (swkbd) tried for 3.1.4, whose text did not reach games' fields.
+  **Settings › Virtual keyboard** turns the combination off.
+- **D-pad fix**: the D-pad also pushed the left stick whenever the stick was at rest (since
+  1.0), which some games read as stick movement. It now sends only its arrows.
+  **Settings › D-pad as left stick** (off by default) makes it push the stick instead.
+- **Library pages**: « ‹ 10 previous », « 1 / 6 » and « 10 next › » beside PLAY, as in
+  LunaONE; at either end the unused button stays dimmed and out of the focus.
+- **Settings › Rumble strength**: High or Low (half). Controller rumble is cleared with zero
+  amplitude at startup, which stopped a faint endless rumble on Joy-Con 2.
+
 ## v3.1.3 — 2026-12-03
 
 - **Settings › Frame rate**: 60 FPS (default) or 30 FPS, the most stable when Luna is busy and

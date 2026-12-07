@@ -305,6 +305,78 @@ void ConsoleButton::draw(NVGcontext* vg, float x, float y, float w, float h, brl
     brls::Box::draw(vg, x, y, w, h, style, ctx);
 }
 
+PageButton::PageButton(std::function<void()> action)
+    : brls::Box(brls::Axis::ROW)
+{
+    setWidth(200);
+    setHeight(52);
+    setShrink(0);
+    setFocusable(true);
+    setHideHighlight(true);
+    setHideClickAnimation(true);
+    registerClickAction([this, action = std::move(action)](brls::View*) {
+        if (enabled_ && action)
+            action();
+        return true;
+    });
+    addGestureRecognizer(new brls::TapGestureRecognizer(this));
+}
+
+void PageButton::SetTitle(const std::string& title)
+{
+    title_ = title;
+    updateActionHint(brls::BUTTON_A, title);
+}
+
+void PageButton::SetEnabled(bool enabled)
+{
+    enabled_ = enabled;
+    setFocusable(enabled);
+}
+
+void PageButton::onFocusGained()
+{
+    brls::Box::onFocusGained();
+    focus_.reset();
+    focus_.addStep(1, 160, brls::EasingFunction::cubicOut);
+    focus_.start();
+}
+
+void PageButton::onFocusLost()
+{
+    brls::Box::onFocusLost();
+    focus_.reset();
+    focus_.addStep(0, 160, brls::EasingFunction::cubicOut);
+    focus_.start();
+}
+
+void PageButton::draw(NVGcontext* vg, float x, float y, float w, float h, brls::Style style, brls::FrameContext* ctx)
+{
+    nvgSave(vg);
+    nvgGlobalAlpha(vg, getAlpha() * (enabled_ ? 1.0f : 0.45f));
+    const float focus = enabled_ ? focus_.getValue() : 0;
+    const float radius = h / 2;
+    DrawHalo(vg, x, y, w, h, radius, focus);
+    nvgBeginPath(vg);
+    nvgRoundedRect(vg, x, y, w, h, radius);
+    nvgFillColor(vg, Opacity(focus > 0.05f ? RaisedFocus() : Raised(), 0.88f));
+    nvgFill(vg);
+    nvgStrokeWidth(vg, focus > 0.05f ? 2.5f : 1);
+    nvgStrokeColor(vg, focus > 0.05f ? Opacity(Accent(), std::max(focus, 0.7f)) : Opacity(Text(), 0.16f));
+    nvgStroke(vg);
+    float size = 17;
+    const float text_width = TextWidth(title_, size, FontRole::Heading);
+    if (text_width > w - 24)
+        size = std::max(11.0f, size * (w - 24) / text_width);
+    nvgFontFaceId(vg, Font(FontRole::Heading));
+    nvgFontSize(vg, size);
+    nvgTextAlign(vg, NVG_ALIGN_CENTER | NVG_ALIGN_MIDDLE);
+    nvgFillColor(vg, enabled_ ? Text() : Muted());
+    nvgText(vg, x + w / 2, y + h / 2 + 1, title_.c_str(), nullptr);
+    nvgRestore(vg);
+    brls::Box::draw(vg, x, y, w, h, style, ctx);
+}
+
 DynamicBackdrop::~DynamicBackdrop()
 {
     RetireImage(std::move(current_));

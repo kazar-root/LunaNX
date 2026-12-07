@@ -11,12 +11,25 @@ namespace lunanx
 
 struct StreamSettings
 {
-    std::string preset_id = "720p60";
-    std::string label     = "720p · 60 i/s";
+#ifdef __SWITCH2__
+    // Switch 2 : 1080p par défaut, 720p au choix (réglage « Résolution du flux »).
+    // 30 i/s par défaut sur les deux consoles (le plus stable), 60 au choix.
+    std::string resolution = "1080p";
+    std::string preset_id = "1080p30";
+    std::string label     = "1080p · 30 i/s";
+    int width             = 1920;
+    int height            = 1080;
+    int fps               = 30;
+    int bitrate_kbps      = 15000;
+#else
+    std::string resolution = "720p";
+    std::string preset_id = "720p30";
+    std::string label     = "720p · 30 i/s";
     int width             = 1280;
     int height            = 720;
-    int fps               = 60;
+    int fps               = 30;
     int bitrate_kbps      = 10000;
+#endif
     // "Auto" ou un code de région Luna (ex. "eu-west-3").
     std::string region    = "Auto";
     bool audio_enabled    = true;
@@ -35,6 +48,12 @@ struct StreamSettings
     std::string library_layout = "Covers";
     // Langue de l'interface (code de UiLanguageOptions), anglais au premier lancement.
     std::string language = "en";
+    // Vibrations : "High" (intensité demandée par le jeu) ou "Low" (moitié).
+    std::string rumble_strength = "High";
+    // L + ZL + R + ZR ouvre le clavier de la console pendant le jeu.
+    bool game_keyboard = true;
+    // La croix directionnelle pousse le stick gauche au lieu d'envoyer ses flèches.
+    bool dpad_as_stick = false;
 };
 
 const std::vector<StreamSettings>& StreamPresets();

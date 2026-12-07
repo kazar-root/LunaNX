@@ -7,6 +7,7 @@
 #include "input/stream_menu_buttons.hpp"
 #include "input/luna_input_encoder.hpp"
 #include "luna/luna_client.hpp"
+#include "ui/game_keyboard.hpp"
 #include "ui/keyboard_mouse_input.hpp"
 #include "webrtc/luna_stream_session.hpp"
 
@@ -15,7 +16,10 @@
 struct AVFrame;
 
 #include <chrono>
+#include <deque>
+#include <string>
 #include <memory>
+#include <vector>
 
 namespace lunanx
 {
@@ -23,6 +27,7 @@ namespace lunanx
 // Plein écran pendant une partie : vidéo, état de connexion et manette.
 // Quitter : ZL + ZR + Moins, ou Ctrl + Alt + Maj + Q au clavier.
 // Batterie/heure/débit/FPS : Plus + Moins.
+// Clavier en jeu : L + ZL + R + ZR, le clavier de LunaONE par-dessus le jeu.
 class StreamView : public brls::Box
 {
   public:
@@ -41,6 +46,13 @@ class StreamView : public brls::Box
     void DrawLoadingDots(NVGcontext* vg, float cx, float cy);
     void UpdateGameVisibility(const AVFrame* frame);
     void Exit();
+    // L + ZL + R + ZR : le clavier de LunaONE, dans la langue de l'interface.
+    // Chaque touche part au jeu au moment où elle est tapée, comme sur un vrai
+    // clavier ; la manette ne joue plus tant qu'il est ouvert.
+    bool UpdateGameKeyboard(const brls::ControllerState& state, std::chrono::steady_clock::time_point now);
+    void QueueTyped(const std::vector<ui::TypedKey>& typed);
+    void SendTypedKeys(std::chrono::steady_clock::time_point now);
+    void DrawGameKeyboard(NVGcontext* vg, float x, float y, float width, float height);
 
     std::unique_ptr<LunaStreamSession> session_;
     std::string title_;
@@ -64,6 +76,16 @@ class StreamView : public brls::Box
     input::GamepadState last_state_ {};
     bool state_sent_ = false;
     KeyboardMouseInput keyboard_mouse_;
+    ui::GameKeyboard keyboard_;
+    struct TypedEvent
+    {
+        std::string key;
+        input::KeyLocation location = input::KeyLocation::Standard;
+        bool down = true;
+        std::chrono::milliseconds after {30};
+    };
+    std::deque<TypedEvent> typed_events_;
+    std::chrono::steady_clock::time_point typed_due_ {};
 };
 
 } // namespace lunanx

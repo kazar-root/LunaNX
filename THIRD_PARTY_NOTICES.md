@@ -35,6 +35,17 @@ license and copyright notices; the full license texts are in the [licenses/](lic
 | Material Icons (Google) | Icons | Apache-2.0 | [MaterialIcons-Apache-2.0.txt](licenses/MaterialIcons-Apache-2.0.txt) |
 | Nunito (The Nunito Project Authors) | Interface font (Medium, SemiBold, Bold, ExtraBold) | SIL OFL 1.1 | [Nunito-OFL-1.1.txt](licenses/Nunito-OFL-1.1.txt) |
 
+The Switch 2 build (`build.sh --switch2`) uses these in place of libnx and deko3d:
+
+| Component | Use in LunaNX | License | License text |
+| --- | --- | --- | --- |
+| libounce | libnx-compatible Switch 2 homebrew library | ISC | [libounce-ISC.txt](licenses/libounce-ISC.txt), [libnx-ISC.txt](licenses/libnx-ISC.txt) |
+| mimalloc (in libounce) | Memory allocator | MIT | [mimalloc-MIT.txt](licenses/mimalloc-MIT.txt) |
+| OunceVK (Mesa NVK) | Vulkan driver | MIT | [OunceVK-Mesa-license.rst](licenses/OunceVK-Mesa-license.rst) |
+| SDL3 (XITRIX fork) | Native window for Borealis | zlib | [SDL3-zlib.txt](licenses/SDL3-zlib.txt) |
+| nanovg-vulkan | Vector drawing in Vulkan (Borealis) | zlib | [nanovg-vulkan-zlib.txt](licenses/nanovg-vulkan-zlib.txt) |
+| Moonlight-Switch (XITRIX) | Basis of the Vulkan video renderer and its shaders | GPL-3.0 | [Moonlight-Switch-GPL-3.0.txt](licenses/Moonlight-Switch-GPL-3.0.txt) |
+
 Because the binary includes GPL-licensed code (FFmpeg built with `--enable-gpl` and code derived
 from Moonlight-Switch), LunaNX as a whole is distributed under the GNU GPL v3.0 (see
 [LICENSE](LICENSE)), and its complete corresponding source code must be made available to

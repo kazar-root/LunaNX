@@ -402,17 +402,28 @@ void LibraryView::BuildLibraryPanel()
     play_button_ = new ui::ConsoleButton(ui::Icon::Play, Tr("JOUER"), [this] { PlaySelected(); }, true);
     play_button_->setMarginRight(22);
     actions->addView(play_button_);
-    page_label_ = ui::MakeLabel({}, 15, ui::Muted(), ui::FontRole::Medium);
+    previous_page_button_ = new ui::PageButton([this] { ChangePage(-1, false); });
+    actions->addView(previous_page_button_);
+    page_label_ = ui::MakeLabel({}, 15, ui::Muted(), ui::FontRole::Heading);
     page_label_->setSingleLine(true);
+    page_label_->setWidth(72);
+    page_label_->setHorizontalAlign(brls::HorizontalAlign::CENTER);
+    page_label_->setMarginLeft(8);
+    page_label_->setMarginRight(8);
     actions->addView(page_label_);
+    next_page_button_ = new ui::PageButton([this] { ChangePage(1, false); });
+    actions->addView(next_page_button_);
     info_->addView(actions);
     library_panel_->addView(info_);
 
     carousel_->setCustomNavigationRoute(brls::FocusDirection::DOWN, play_button_);
-    play_button_->setCustomNavigationRoute(brls::FocusDirection::UP, carousel_);
+    for (brls::View* button : {static_cast<brls::View*>(play_button_), static_cast<brls::View*>(previous_page_button_),
+                               static_cast<brls::View*>(next_page_button_)})
+    {
+        button->setCustomNavigationRoute(brls::FocusDirection::UP, carousel_);
+        button->setCustomNavigationRoute(brls::FocusDirection::DOWN, button);
+    }
     play_button_->setCustomNavigationRoute(brls::FocusDirection::LEFT, play_button_);
-    play_button_->setCustomNavigationRoute(brls::FocusDirection::RIGHT, play_button_);
-    play_button_->setCustomNavigationRoute(brls::FocusDirection::DOWN, play_button_);
     carousel_->setCustomNavigationRoute(brls::FocusDirection::UP, all_button_);
 }
 
@@ -1273,9 +1284,39 @@ void LibraryView::UpdateSectionHeader()
     if (searching)
         subtitle += "  ·  " + TrFormat("Recherche : « {} »", {search_query_});
     section_subtitle_->setText(subtitle);
+    UpdatePageButtons();
+}
+
+// Les boutons de page n'apparaissent qu'au-delà de dix jeux ; au bout de la liste, celui
+// qui ne mène nulle part reste estompé à sa place, et la croix passe par-dessus.
+void LibraryView::UpdatePageButtons()
+{
     const size_t pages = std::max<size_t>(1, (section_games_.size() + kCarouselPageSize - 1) / kCarouselPageSize);
-    page_label_->setText(pages > 1 ? TrFormat("Page {} / {}", {std::to_string(page_ + 1), std::to_string(pages)})
-                                  : std::string());
+    const auto visibility = pages > 1 ? brls::Visibility::VISIBLE : brls::Visibility::GONE;
+    previous_page_button_->setVisibility(visibility);
+    page_label_->setVisibility(visibility);
+    next_page_button_->setVisibility(visibility);
+    const size_t following =
+        std::min(kCarouselPageSize, section_games_.size() - std::min(section_games_.size(), (page_ + 1) * kCarouselPageSize));
+    previous_page_button_->SetTitle("‹  " + TrFormat("{} précédents", {std::to_string(kCarouselPageSize)}));
+    next_page_button_->SetTitle(TrFormat("{} suivants", {std::to_string(following ? following : kCarouselPageSize)}) +
+                                "  ›");
+    page_label_->setText(std::to_string(page_ + 1) + " / " + std::to_string(pages));
+    const bool previous = pages > 1 && page_ > 0, next = page_ + 1 < pages;
+    previous_page_button_->SetEnabled(previous);
+    next_page_button_->SetEnabled(next);
+    brls::View* first = previous ? static_cast<brls::View*>(previous_page_button_)
+                        : next   ? static_cast<brls::View*>(next_page_button_)
+                                 : static_cast<brls::View*>(play_button_);
+    play_button_->setCustomNavigationRoute(brls::FocusDirection::RIGHT, first);
+    previous_page_button_->setCustomNavigationRoute(brls::FocusDirection::LEFT, play_button_);
+    previous_page_button_->setCustomNavigationRoute(brls::FocusDirection::RIGHT,
+                                                    next ? static_cast<brls::View*>(next_page_button_)
+                                                         : static_cast<brls::View*>(previous_page_button_));
+    next_page_button_->setCustomNavigationRoute(brls::FocusDirection::LEFT,
+                                                previous ? static_cast<brls::View*>(previous_page_button_)
+                                                         : static_cast<brls::View*>(play_button_));
+    next_page_button_->setCustomNavigationRoute(brls::FocusDirection::RIGHT, next_page_button_);
 }
 
 void LibraryView::SelectSection(Section section)
@@ -1330,7 +1371,7 @@ void LibraryView::CycleSection(int delta)
     SelectSection(order[static_cast<size_t>(((index + delta) % size + size) % size)]);
 }
 
-void LibraryView::ChangePage(int delta)
+void LibraryView::ChangePage(int delta, bool focus_carousel)
 {
     if (!(library_panel_->getVisibility() == brls::Visibility::VISIBLE))
         return;
@@ -1346,7 +1387,15 @@ void LibraryView::ChangePage(int delta)
     if (delta < 0)
         selected_id_ = GameId(section_games_[std::min(section_games_.size(), (page_ + 1) * kCarouselPageSize) - 1]);
     RefreshCarousel(true);
-    brls::Application::giveFocus(carousel_);
+    if (focus_carousel)
+    {
+        brls::Application::giveFocus(carousel_);
+        return;
+    }
+    // Depuis un bouton de page : le focus y reste, ou passe à l'autre au bout de la liste.
+    auto* pressed = delta < 0 ? previous_page_button_ : next_page_button_;
+    auto* other = delta < 0 ? next_page_button_ : previous_page_button_;
+    brls::Application::giveFocus(pressed->Enabled() ? pressed : other);
 }
 
 const luna::Game* LibraryView::FindSectionGame(const std::string& id) const
@@ -1562,8 +1611,9 @@ void LibraryView::ShowMainMenu()
             actions.push_back([this] { SelectSection(Section::Premium); });
         }
     }
-#ifdef __SWITCH__
-    // Raccourcis du menu HOME : le jeu choisi, et LunaNX lui-même.
+#if defined(__SWITCH__) && !defined(__SWITCH2__)
+    // Raccourcis du menu HOME : le jeu choisi, et LunaNX lui-même. Pas sur Switch 2 :
+    // installer un raccourci demande Atmosphère et ses patchs de signature.
     if (const luna::Game* game = FindSectionGame(selected_id_); game && !shortcuts::GameKey(*game).empty())
     {
         const luna::Game chosen = *game;

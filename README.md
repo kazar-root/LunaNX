@@ -1,13 +1,13 @@
 <p align="center">
-  <img src="resources/img/lunanx_logo.png" width="260" alt="LunaNX 3.1.3 logo">
+  <img src="resources/img/lunanx_logo.png" width="260" alt="LunaNX 4.0.0 logo">
 </p>
 
-<h1 align="center">LunaNX 3.1.3</h1>
-<p align="center"><strong>Amazon Luna cloud gaming on Nintendo Switch</strong></p>
+<h1 align="center">LunaNX 4.0.0</h1>
+<p align="center"><strong>Amazon Luna cloud gaming on Nintendo Switch and Switch 2</strong></p>
 
 <p align="center">
-  <a href="https://github.com/kazar-root/LunaNX/releases/tag/v3.1.3"><img src="https://img.shields.io/badge/release-v3.1.3-8955ff" alt="Release v3.1.3"></a>
-  <img src="https://img.shields.io/badge/platform-Nintendo%20Switch%20Homebrew-e60012" alt="Nintendo Switch homebrew">
+  <a href="https://github.com/kazar-root/LunaNX/releases/tag/v4.0.0"><img src="https://img.shields.io/badge/release-v4.0.0-8955ff" alt="Release v4.0.0"></a>
+  <img src="https://img.shields.io/badge/platform-Switch%20%7C%20Switch%202%20Homebrew-e60012" alt="Nintendo Switch and Switch 2 homebrew">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue" alt="GPL-3.0 license"></a>
 </p>
 
@@ -17,7 +17,7 @@ with Joy-Con, a Pro Controller or the console in handheld mode.
 
 **Created by KazaR-RooT.** This is the official LunaNX repository.
 
-**[Download LunaNX 3.1.3](https://github.com/kazar-root/LunaNX/releases/tag/v3.1.3)** ·
+**[Download LunaNX 4.0.0](https://github.com/kazar-root/LunaNX/releases/tag/v4.0.0)** ·
 [Installation guide](INSTALLATION.md) · [Release notes](RELEASE_NOTES.md) · [Report an issue](https://github.com/kazar-root/LunaNX/issues)
 
 > LunaNX is an unofficial community project, independent of Amazon and Nintendo. You need
@@ -28,6 +28,33 @@ with Joy-Con, a Pro Controller or the console in handheld mode.
 **You can even play Warhammer 40,000: Space Marine 2 on the Switch with LunaNX, since December 4, 2026.**
 
 ![Warhammer 40,000: Space Marine 2 in the LunaNX library on a Nintendo Switch](docs/screenshots/v3/space-marine-2.jpg)
+
+## What's new in 4.0.0
+
+A new version, with Nintendo Switch 2 support and an on-screen keyboard that works in games.
+
+- **Nintendo Switch 2 version.** Download **LunaNX-Switch2.nro** for a Switch 2 and
+  **LunaNX.nro** for a Switch, Switch OLED or Switch Lite: the two consoles need separate files.
+  On Switch 2, LunaNX streams in **1080p** by default (720p in **Settings › Stream resolution**)
+  and draws with Vulkan. HOME Menu shortcuts are not available there. Thanks to Zak Thompson,
+  who gave me the idea and the Switch 2 port
+  ([pull request #7](https://github.com/kazar-root/LunaNX/pull/7)).
+- **An on-screen keyboard that works in games.** Games such as Fallout 4 ask you to type a
+  name or other details during play. Press **L + ZL + R + ZR** together: a keyboard in your
+  language (AZERTY in French, QWERTZ in German…) appears over the game, the same as in LunaONE,
+  and each key reaches the game as soon as it is typed. D-pad or left stick to move, **A**
+  types, **B** deletes, **X** is a space, **Y** is Shift, **+** sends Enter and closes it,
+  **L + ZL + R + ZR** closes it. On the console's screen, tap the keys. Turn it off in
+  **Settings › Virtual keyboard** for a game that uses that combination.
+- **Previous and next pages beside PLAY.** The library shows ten games at a time; the
+  **‹ 10 previous** and **10 next ›** buttons next to **PLAY** turn the pages, as in LunaONE
+  (**L** and **R** still do too).
+- **30 FPS by default** on both consoles, the most stable choice. 4.0.0 switches every console
+  to 30 FPS once; 60 FPS stays one click away in **Settings › Frame rate**, and is kept once chosen.
+- **The D-pad is a D-pad again.** Until 3.1.3 it also pushed the left stick, so some games
+  saw a stick where they expected the D-pad. It now sends only its arrows. For games that ignore
+  the D-pad, **Settings › D-pad as left stick** makes it push the left stick instead.
+- **Settings › Rumble strength**: High or Low. Controllers no longer rumble faintly at startup.
 
 ## What's new in 3.1.3
 
@@ -99,14 +126,14 @@ with Joy-Con, a Pro Controller or the console in handheld mode.
 
 ## Streaming resolution and FPS settings
 
-LunaNX streams in 720p at 60 FPS, and since 3.1.3 you can switch to 30 FPS.
+LunaNX streams in 720p (1080p on Switch 2) at 30 FPS by default since 4.0.0, and 60 FPS is in **Settings › Frame rate**.
 
 Depending on your Luna subscription and the time of day you play, 60 FPS may work perfectly fine. However, if you want the most stable experience under all conditions and want to avoid frame skipping issues, switch to 30 FPS in **Settings › Frame rate**.
 
 **Recommendation:**
 - **30 FPS:** recommended for maximum stability and compatibility.
 - **60 FPS:** available for users who want smoother gameplay. Performance may vary depending on your subscription and playing conditions.
-- **Resolution:** the Switch decodes the stream in software, so LunaNX stays at 720p. The 2K (1440p) and 4K (2160p) options, anticipating future Amazon Luna support, are in [LunaONE](https://github.com/kazar-root/LunaONE) for computers, phones and TVs.
+- **Resolution:** the Switch decodes the stream in software, so LunaNX stays at 720p there. The Switch 2 streams in 1080p, or 720p in **Settings › Stream resolution**. The 2K (1440p) and 4K (2160p) options, anticipating future Amazon Luna support, are in [LunaONE](https://github.com/kazar-root/LunaONE) for computers, phones and TVs.
 
 If you experience frame skipping, switching to 30 FPS is the recommended workaround.
 
@@ -155,13 +182,14 @@ password only on the official Amazon page shown by LunaNX.
 | Refresh library | **Y** |
 | Close the search / return to All games | **B** |
 | Leave a running game | **ZL + ZR + −** together, or **Ctrl + Alt + Shift + Q** on a USB keyboard |
+| Type text in a game with the on-screen keyboard | **L + ZL + R + ZR** together (**Settings › Virtual keyboard**) |
 | Toggle battery, clock, bitrate and FPS | **+ and −** together during gameplay |
 | Technical overlay, if enabled in Settings | **L3 + R3** |
 | Quit LunaNX | **Main menu → Quit**, or the HOME button (**+** and **−** never quit) |
 
 ## Features and compatibility
 
-- H.264 video at **720p / 60 FPS**, or 30 FPS for maximum stability (see [Streaming resolution and FPS settings](#streaming-resolution-and-fps-settings)), stereo audio and stream bitrate adapted to the connection.
+- H.264 video at **720p** (**1080p** on Switch 2), **30 FPS** by default for maximum stability or 60 FPS (see [Streaming resolution and FPS settings](#streaming-resolution-and-fps-settings)), stereo audio and stream bitrate adapted to the connection.
 - Automatic server selection using measured latency, with manual region selection available.
 - Joy-Con, Pro Controller, handheld controls and rumble. Switch and Xbox button layouts.
 - USB keyboard and mouse in game, on the console or the dock.
@@ -209,11 +237,30 @@ bash build.sh
 
 The resulting file is **build/LunaNX.nro**. Host test instructions are in [tests/README.md](tests/README.md).
 
+### Switch 2
+
+The Switch 2 version is built with [ounce-devkit](https://github.com/ouncebrew/ounce-devkit)
+(libounce and its Vulkan driver, OunceVK) installed in the same devkitPro, plus
+`glslangValidator` on the host. It reuses
+the Switch portlibs above (curl, Jansson, zlib, bzip2) and fetches SDL3 during configuration:
+
+```sh
+bash build.sh --switch2
+```
+
+The resulting file is **build/switch2/LunaNX.nro**. It draws the interface and the video with Vulkan
+instead of deko3d. HOME Menu shortcuts are not offered on Switch 2. The interface follows the
+console's display (1080p in handheld mode), and **Settings → Stream resolution** chooses a 1080p
+(default) or 720p stream.
+
 ## Credits and license
 
 **LunaNX is created by KazaR-RooT** and released under [GPL-3.0](LICENSE). Preserve the original
 notices when sharing the project. Dependencies retain their own authors and licenses; see
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and [licenses/](licenses/).
+
+Thanks to Zak Thompson for the Nintendo Switch 2 port
+([pull request #7](https://github.com/kazar-root/LunaNX/pull/7)).
 
 Thanks to devkitPro, libnx, deko3d, Borealis, libpeer, FFmpeg and averne's NVTEGRA branch,
 Moonlight-Switch, OpenNOW-Switch, Mbed TLS, libsrtp, usrsctp, curl, Jansson and the other

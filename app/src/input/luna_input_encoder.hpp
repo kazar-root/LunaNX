@@ -50,6 +50,11 @@ struct GamepadState
     bool operator!=(const GamepadState& other) const { return !(*this == other); }
 };
 
+// Réglage « Croix directionnelle comme joystick gauche » : la croix pousse le stick
+// gauche à fond (diagonales comprises) au lieu d'envoyer ses flèches, sauf si le
+// stick lui-même est poussé plus loin.
+GamepadState DpadAsLeftStick(GamepadState state);
+
 // Messages du data channel « inputChannel » (protobuf, relevé sur le client web) :
 //   champ 104 = état manette { 2: séquence, 3: boutons XInput, 4/5: gâchettes,
 //                              6/7: stick gauche X/Y, 8/9: stick droit X/Y,

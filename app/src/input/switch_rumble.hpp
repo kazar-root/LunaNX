@@ -16,6 +16,11 @@ class SwitchRumble
   public:
     void Send(std::uint8_t heavy, std::uint8_t light);
     void Stop() { Send(0, 0); }
+    // Facteur appliqué aux deux moteurs (1 = intensité demandée par le jeu).
+    void SetScale(float scale) { scale_ = scale; }
+
+  private:
+    float scale_ = 1.0f;
 };
 
 } // namespace lunanx::input

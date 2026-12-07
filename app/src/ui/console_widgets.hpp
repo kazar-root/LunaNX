@@ -68,6 +68,25 @@ class ConsoleButton final : public brls::Box
     std::unique_ptr<brls::Image> image_;
 };
 
+// Pilule à texte des pages de la bibliothèque (« ‹  10 précédents », « 10 suivants  › »),
+// comme dans LunaONE. Au bout de la liste, elle reste à sa place, estompée et hors du focus.
+class PageButton final : public brls::Box
+{
+  public:
+    PageButton(std::function<void()> action);
+    void SetTitle(const std::string& title);
+    void SetEnabled(bool enabled);
+    bool Enabled() const { return enabled_; }
+    void onFocusGained() override;
+    void onFocusLost() override;
+    void draw(NVGcontext*, float, float, float, float, brls::Style, brls::FrameContext*) override;
+
+  private:
+    std::string title_;
+    bool enabled_ = true;
+    brls::Animatable focus_ = 0;
+};
+
 // Fond de l'écran : visuel du jeu sélectionné en fondu enchaîné, assombri pour le texte.
 class DynamicBackdrop
 {

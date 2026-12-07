@@ -1,0 +1,17 @@
+{
+  "schema": "lunanx-release-reference/v1",
+  "identity": {
+    "schema": "lunanx-origin/v1",
+    "project": "LunaNX",
+    "creator": "KazaR-RooT",
+    "project_id": "urn:uuid:57e9877e-564c-4275-ae2a-a70f276bfbed",
+    "repository": "https://github.com/kazar-root/LunaNX",
+    "license": "GPL-3.0",
+    "notice": "Project origin attribution. Third-party code retains its own authors and licenses; see THIRD_PARTY_NOTICES.md."
+  },
+  "version": "4.0.0",
+  "nro_sha256": "f7bf7c7b9ed18546ee98e170f5a3556aea4d12f10ea194db26a73e73e5de83b4",
+  "source_tree_sha256": "24652db22ab8960990cb5ebb599cdd1447f6eaad787c0a1d9cf848a5dcb6072e",
+  "manifest_sha256": "291363177e7e47e4b1aa37afc13e4dede4a34beb0c09d59d1fa75aed6909a043",
+  "digitally_signed": false
+}

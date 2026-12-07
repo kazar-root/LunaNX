@@ -148,5 +148,25 @@ int main()
     assert(!ParsePointerMode(ServerMessage({0xe2, 0x03, 0x00}).data(), 23, mode));
     assert(!ParsePointerMode(nullptr, 0, mode));
     assert(!ParsePointerMode(ServerMessage({0x9a, 0x02, 0x7f}).data(), 23, mode));
+
+    // D-pad as the left stick: the arrows become the stick, all the way, and
+    // leave the other buttons alone.
+    GamepadState pad;
+    pad.buttons = kDpadUp | kA;
+    auto moved = DpadAsLeftStick(pad);
+    assert(moved.buttons == kA && moved.left_x == 0 && moved.left_y == 32767);
+    pad.buttons = kDpadDown | kDpadRight;
+    moved = DpadAsLeftStick(pad);
+    assert(moved.buttons == 0 && moved.left_x == 23170 && moved.left_y == -23170);
+    // At rest, or with the stick pushed further, the stick is left as it is.
+    pad = {};
+    pad.left_x = 1000;
+    assert(DpadAsLeftStick(pad) == pad);
+    pad.buttons = kDpadLeft;
+    pad.left_x = 0;
+    pad.left_y = 32767;
+    pad.right_x = 5;
+    moved = DpadAsLeftStick(pad);
+    assert(moved.buttons == 0 && moved.left_x == -32767 && moved.left_y == 0 && moved.right_x == 5);
     return 0;
 }

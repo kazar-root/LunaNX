@@ -46,9 +46,9 @@ void SwitchRumble::Send(std::uint8_t heavy, std::uint8_t light)
     // Chaque actionneur HD reçoit les deux moteurs : basse fréquence (160 Hz) pour le
     // moteur lourd, haute fréquence (320 Hz) pour le léger, comme le font les jeux Switch.
     HidVibrationValue value {};
-    value.amp_low = heavy / 255.0f;
+    value.amp_low = heavy / 255.0f * scale_;
     value.freq_low = 160.0f;
-    value.amp_high = light / 255.0f;
+    value.amp_high = light / 255.0f * scale_;
     value.freq_high = 320.0f;
     const HidVibrationValue values[2] = {value, value};
 

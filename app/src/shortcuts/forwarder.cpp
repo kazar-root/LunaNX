@@ -670,7 +670,12 @@ bool patch_npdm(std::vector<u8> &npdm, u64 tid)
 
 void patch_nacp(NacpStruct &nacp, const std::string &name, const std::string &author, u64 tid)
 {
+#ifdef __SWITCH2__
+    // libounce follows the newer NACP layout (titles in lang_data).
+    for (auto &lang : nacp.lang_data.lang) {
+#else
     for (auto &lang : nacp.lang) {
+#endif
         if (!name.empty()) {
             std::memset(lang.name, 0, sizeof(lang.name));
             std::strncpy(lang.name, name.c_str(), sizeof(lang.name) - 1);

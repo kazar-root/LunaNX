@@ -27,6 +27,16 @@ c++ -std=c++20 -Wall -Wextra -Werror -Iapp/src tests/keyboard_mouse_input_test.c
 /tmp/lunanx-keyboard-mouse-test
 ```
 
+`game_keyboard_test.cpp` checks the on-screen keyboard of the game (the same as LunaONE's):
+L + ZL + R + ZR opens and closes it, the controller types while it is open, the French layout,
+Shift, delete, space, + for Enter, the repeat of a held direction, and taps on its keys:
+
+```sh
+c++ -std=c++20 -Wall -Wextra -Werror -Iapp/src tests/game_keyboard_test.cpp app/src/ui/game_keyboard.cpp \
+    app/src/ui/virtual_keyboard.cpp app/src/core/i18n.cpp -o /tmp/lunanx-game-keyboard-test
+/tmp/lunanx-game-keyboard-test
+```
+
 `recent_games_test.cpp` checks missing, empty and malformed history, the ten-game cap,
 local launch ordering, full remote rows, duplicate removal, and the distinction between recently played and
 recently added shelves. It also runs the production FetchShelves parser against a synthetic

@@ -32,7 +32,17 @@ const std::vector<std::string> kVolumeValues = {"400", "800", "1200", "1600"};
 const std::vector<std::string> kBufferValues = {"30", "40", "60", "100"};
 const std::vector<std::string> kLayoutCodes = {"Switch", "Xbox"};
 const std::vector<std::string> kLibraryCodes = {"Covers", "List"};
-const std::vector<std::string> kRateCodes = {"720p60", "720p30"};
+const std::vector<std::string> kRateSuffixes = {"60", "30"};
+const std::vector<std::string> kRumbleCodes = {"High", "Low"};
+#ifdef __SWITCH2__
+const std::vector<std::string> kResolutionCodes = {"1080p", "720p"};
+#endif
+
+// Les préréglages combinent résolution et fréquence : « 720p60 », « 1080p30 »...
+std::string RateSuffix(const std::string& preset_id)
+{
+    return preset_id.size() > 2 && preset_id.compare(preset_id.size() - 2, 2, "30") == 0 ? "30" : "60";
+}
 
 } // namespace
 
@@ -170,15 +180,28 @@ SettingsView::SettingsView(std::function<void()> on_signed_out)
                   });
     list->addView(library);
 
-    // 60 images par seconde, ou 30 pour la stabilité maximale : sans saccades même
-    // quand Luna est chargé.
+    // 30 images par seconde par défaut, pour la stabilité maximale (sans saccades même
+    // quand Luna est chargé), ou 60.
     auto* rate = new brls::SelectorCell();
     rate->init(Tr("Images par seconde"), {"60 FPS", Tr("30 FPS (le plus stable)")},
-               IndexOf(kRateCodes, settings_.preset_id), [this](int index) {
-                   settings_ = ApplyStreamPreset(settings_, kRateCodes[index]);
+               IndexOf(kRateSuffixes, RateSuffix(settings_.preset_id)), [this](int index) {
+                   settings_ = ApplyStreamPreset(settings_, settings_.resolution + kRateSuffixes[index]);
                    Save();
                });
     list->addView(rate);
+
+#ifdef __SWITCH2__
+    // Switch 2 : flux en 1080p (par défaut) ou en 720p, à la même fréquence d'images.
+    auto* resolution = new brls::SelectorCell();
+    resolution->init(Tr("Résolution du flux"), kResolutionCodes, IndexOf(kResolutionCodes, settings_.resolution),
+                     [this](int index) {
+                         settings_.resolution = kResolutionCodes[index];
+                         settings_ = ApplyStreamPreset(settings_,
+                                                       settings_.resolution + RateSuffix(settings_.preset_id));
+                         Save();
+                     });
+    list->addView(resolution);
+#endif
 
     auto* region = new brls::SelectorCell();
     region->init(Tr("Région du serveur"), kRegionCodes, IndexOf(kRegionCodes, settings_.region),
@@ -196,6 +219,32 @@ SettingsView::SettingsView(std::function<void()> on_signed_out)
                      Save();
                  });
     list->addView(layout);
+
+    auto* rumble = new brls::SelectorCell();
+    rumble->init(Tr("Intensité des vibrations"), {Tr("Forte"), Tr("Faible")},
+                 IndexOf(kRumbleCodes, settings_.rumble_strength), [this](int index) {
+                     settings_.rumble_strength = kRumbleCodes[index];
+                     Save();
+                 });
+    list->addView(rumble);
+
+    // L + ZL + R + ZR : le clavier de LunaONE par-dessus le jeu, pour y saisir du texte.
+    // À couper pour un jeu qui se sert de cette combinaison.
+    auto* keyboard = new brls::BooleanCell();
+    keyboard->init(Tr("Clavier virtuel (L + ZL + R + ZR)"), settings_.game_keyboard, [this](bool on) {
+        settings_.game_keyboard = on;
+        Save();
+    });
+    list->addView(keyboard);
+
+    // Désactivé : la croix envoie ses flèches seules. Activé : elle pousse le stick
+    // gauche à la place, pour les jeux qui ne lisent pas la croix.
+    auto* dpad = new brls::BooleanCell();
+    dpad->init(Tr("Croix directionnelle comme joystick gauche"), settings_.dpad_as_stick, [this](bool on) {
+        settings_.dpad_as_stick = on;
+        Save();
+    });
+    list->addView(dpad);
 
     auto* audio = new brls::BooleanCell();
     audio->init(Tr("Son"), settings_.audio_enabled, [this](bool on) {
@@ -280,7 +329,7 @@ SettingsView::SettingsView(std::function<void()> on_signed_out)
 
     auto* about = new brls::Label();
     about->setText(TrFormat("LunaNX {} · par KazaR-RooT · licence GPL-3.0\nClient non officiel, sans lien "
-                            "avec Amazon ni Nintendo.\nQuitter une partie : ZL + ZR + Moins.",
+                            "avec Amazon ni Nintendo.\nQuitter une partie : ZL + ZR + Moins · clavier en jeu : L + ZL + R + ZR.",
                             {kAppVersion}));
     about->setFontSize(15);
     about->setTextColor(nvgRGB(130, 134, 145));

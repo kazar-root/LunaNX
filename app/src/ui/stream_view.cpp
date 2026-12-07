@@ -9,11 +9,16 @@ LUNANX_SOURCE_ORIGIN(u344b356fdce442f337f5, "344b356fdce442f337f5")
 #include "input/controller_layout.hpp"
 #include "ui/console_widgets.hpp"
 #include "stream/ffmpeg/AVFrameHolder.hpp"
+#include "ui/keyboard_canvas.hpp"
+#include "ui/theme.hpp"
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <cstdio>
 #include <ctime>
+#include <string_view>
+#include <vector>
 
 #ifdef __SWITCH__
 #include <switch.h>
@@ -77,6 +82,7 @@ void DrawCenteredText(NVGcontext* vg, float cx, float y, float size, NVGcolor co
 StreamView::StreamView(std::shared_ptr<const luna::LunaClient> client, luna::Game game)
     : brls::Box(brls::Axis::COLUMN)
     , title_(game.title)
+    , keyboard_(UiLanguage())
 {
     setGrow(1.0f);
     setFocusable(true);
@@ -86,6 +92,16 @@ StreamView::StreamView(std::shared_ptr<const luna::LunaClient> client, luna::Gam
     session_ = std::make_unique<LunaStreamSession>(std::move(client), std::move(game));
     controller_layout_ = session_->settings().controller_layout;
     show_debug_ = session_->settings().debug_diagnostics;
+    // Sur l'écran de la console, un doigt tape aussi les touches du clavier.
+    addGestureRecognizer(new brls::TapGestureRecognizer([this](brls::TapGestureStatus status, brls::Sound*) {
+        if (status.state != brls::GestureState::END || !keyboard_.Open())
+            return;
+        const auto& frame = getFrame();
+        std::vector<ui::TypedKey> typed;
+        keyboard_.Tap(status.position.x - frame.getMinX(), status.position.y - frame.getMinY(), frame.getWidth(),
+                      frame.getHeight(), typed);
+        QueueTyped(typed);
+    }));
     session_->start();
 }
 
@@ -148,6 +164,12 @@ void StreamView::HandleInput(const brls::ControllerState& state)
     // de l'app ne s'affiche que pour une souris libre.
     brls::Application::getPlatform()->getInputManager()->setPointerLock(session_->pointer_relative());
 
+    // L + ZL + R + ZR : le clavier, pour un nom ou un message dans le jeu (réglage
+    // « Clavier virtuel » ; coupé, la combinaison va au jeu).
+    SendTypedKeys(now);
+    if (UpdateGameKeyboard(state, now))
+        return;
+
     const auto menu = menu_buttons_.Update(state.buttons[brls::BUTTON_START], state.buttons[brls::BUTTON_BACK], now);
     if (menu.toggle_stats)
         show_quick_stats_ = !show_quick_stats_;
@@ -176,22 +198,16 @@ void StreamView::HandleInput(const brls::ControllerState& state)
     float ry = state.axes[brls::RIGHT_Y];
     ApplyRadialDeadzone(lx, ly);
     ApplyRadialDeadzone(rx, ry);
-    // La croix directionnelle pilote aussi le stick gauche quand celui-ci est au repos.
-    if (lx == 0.0f && ly == 0.0f)
-    {
-        lx = static_cast<float>(state.buttons[brls::BUTTON_RIGHT]) - static_cast<float>(state.buttons[brls::BUTTON_LEFT]);
-        ly = static_cast<float>(state.buttons[brls::BUTTON_DOWN]) - static_cast<float>(state.buttons[brls::BUTTON_UP]);
-        if (lx != 0.0f && ly != 0.0f)
-        {
-            lx *= 0.7071f;
-            ly *= 0.7071f;
-        }
-    }
     // Borealis : vers le bas = positif ; XInput : vers le haut = positif.
     pad.left_x = input::AxisToXInput(lx);
     pad.left_y = input::AxisToXInput(-ly);
     pad.right_x = input::AxisToXInput(rx);
     pad.right_y = input::AxisToXInput(-ry);
+    // La croix envoie ses flèches ; elle ne pousse le stick gauche que si le réglage
+    // « Croix directionnelle comme joystick gauche » est activé (jusqu'à 3.1.3, elle
+    // poussait toujours aussi le stick, ce qui gênait les jeux qui distinguent les deux).
+    if (session_->settings().dpad_as_stick)
+        pad = input::DpadAsLeftStick(pad);
 
     // Envoi à chaque changement, plus un rappel toutes les 100 ms.
     const bool changed = !state_sent_ || pad != last_state_;
@@ -209,6 +225,95 @@ void StreamView::HandleInput(const brls::ControllerState& state)
     else
     {
         state_sent_ = false;
+    }
+}
+
+// Tant que le clavier est ouvert, et jusqu'à ce que les boutons qui l'ont ouvert ou
+// fermé soient relâchés, le jeu reçoit une manette au repos.
+bool StreamView::UpdateGameKeyboard(const brls::ControllerState& state, std::chrono::steady_clock::time_point now)
+{
+    if (!session_->settings().game_keyboard || session_->phase() != LunaStreamSession::Phase::Streaming)
+    {
+        keyboard_.Close();
+        return false;
+    }
+    // Les boutons de la Switch tels qu'ils sont nommés : A tape, B efface, X espace,
+    // Y majuscule, + valide (le clavier les nomme ainsi, quel que soit le réglage des boutons).
+    input::GamepadState keys;
+    const std::pair<brls::ControllerButton, std::uint16_t> buttons[] = {
+        {brls::BUTTON_UP, input::kDpadUp},     {brls::BUTTON_DOWN, input::kDpadDown},
+        {brls::BUTTON_LEFT, input::kDpadLeft}, {brls::BUTTON_RIGHT, input::kDpadRight},
+        {brls::BUTTON_A, input::kA},           {brls::BUTTON_B, input::kB},
+        {brls::BUTTON_X, input::kX},           {brls::BUTTON_Y, input::kY},
+        {brls::BUTTON_START, input::kStart},   {brls::BUTTON_LB, input::kLeftShoulder},
+        {brls::BUTTON_RB, input::kRightShoulder}};
+    for (const auto& [button, bit] : buttons)
+        if (state.buttons[button])
+            keys.buttons |= bit;
+    keys.left_trigger = state.buttons[brls::BUTTON_LT] ? 0xff : 0x00;
+    keys.right_trigger = state.buttons[brls::BUTTON_RT] ? 0xff : 0x00;
+    keys.left_x = input::AxisToXInput(state.axes[brls::LEFT_X]);
+    keys.left_y = input::AxisToXInput(-state.axes[brls::LEFT_Y]);
+
+    std::vector<ui::TypedKey> typed;
+    const bool captured = keyboard_.Update(keys, now, typed);
+    QueueTyped(typed);
+    if (!captured)
+        return false;
+    if ((!state_sent_ || last_state_ != input::GamepadState {} || now - last_report_at_ >= std::chrono::milliseconds(100)) &&
+        session_->send_gamepad({}))
+    {
+        state_sent_ = true;
+        last_state_ = {};
+        last_report_at_ = now;
+    }
+    return true;
+}
+
+namespace
+{
+// Les machines de Luna ont un clavier américain : majuscules et symboles avec Maj.
+bool NeedsShift(const std::string& key)
+{
+    if (key.size() != 1)
+        return false;
+    const char c = key[0];
+    return (c >= 'A' && c <= 'Z') || std::string_view("~!@#$%^&*()_+{}|:\"<>?").find(c) != std::string_view::npos;
+}
+} // namespace
+
+// Chaque touche descend puis remonte, comme sous les doigts ; Maj autour des majuscules
+// et des symboles. Comme dans LunaONE.
+void StreamView::QueueTyped(const std::vector<ui::TypedKey>& typed)
+{
+    using namespace std::chrono_literals;
+    for (const auto& key : typed)
+    {
+        // Les lettres accentuées gardent la casse du clavier ; le reste suit le clavier américain.
+        const bool shift = key.key.size() == 1 ? NeedsShift(key.key)
+                                               : key.shift && key.key != "Backspace" && key.key != "Enter";
+        if (shift)
+            typed_events_.push_back({"Shift", input::KeyLocation::Left, true, 20ms});
+        typed_events_.push_back({key.key, input::KeyLocation::Standard, true, 30ms});
+        typed_events_.push_back({key.key, input::KeyLocation::Standard, false, shift ? 20ms : 30ms});
+        if (shift)
+            typed_events_.push_back({"Shift", input::KeyLocation::Left, false, 30ms});
+    }
+}
+
+void StreamView::SendTypedKeys(std::chrono::steady_clock::time_point now)
+{
+    while (!typed_events_.empty() && now >= typed_due_)
+    {
+        const auto& event = typed_events_.front();
+        const auto message = input::LunaInputEncoder::EncodeKey(event.key, event.location, event.down);
+        if (!session_->send_input_message(message))
+            return;
+        // Les relâchements partent deux fois : le canal ne retransmet rien.
+        if (!event.down)
+            session_->send_input_message(message);
+        typed_due_ = now + event.after;
+        typed_events_.pop_front();
     }
 }
 
@@ -284,6 +389,16 @@ void StreamView::draw(NVGcontext* vg, float x, float y, float width, float heigh
         DrawDebugOverlay(vg, x, y, width);
     if (show_quick_stats_)
         DrawQuickStats(vg, x, y, width);
+    if (keyboard_.Open())
+        DrawGameKeyboard(vg, x, y, width, height);
+}
+
+void StreamView::DrawGameKeyboard(NVGcontext* vg, float x, float y, float width, float height)
+{
+    nvgSave(vg);
+    ui::KeyboardCanvas canvas(vg, x, y, ui::Font(ui::FontRole::Medium));
+    ui::PaintGameKeyboard(canvas, keyboard_.View(), width, height);
+    nvgRestore(vg);
 }
 
 void StreamView::UpdateQuickStats(std::chrono::steady_clock::time_point now)

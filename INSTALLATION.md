@@ -69,6 +69,22 @@ During a game, press **+ and − together** to show or hide battery level, estim
 battery life, the time, actual stream bitrate and FPS. An autonomy estimate appears after
 sufficient discharge has been measured; while charging, the charging status is shown.
 
+## Nintendo Switch 2
+
+LunaNX has a separate Switch 2 build (see [Build from source](README.md#switch-2) in the
+README). It needs a Switch 2 homebrew environment that runs Switch 2 NROs in application mode,
+such as KaiHEN title takeover with the Homebrew Menu. Download **`LunaNX-Switch2.nro`** (not
+`LunaNX.nro`, which is for Switch 1), copy it to `switch/LunaNX/LunaNX.nro`, start it from the
+Homebrew Menu, and sign in as in step 3.
+
+Differences from the Switch version:
+
+- **Settings → Stream resolution** chooses a 1080p (default) or 720p stream. Frame rate stays a
+  separate setting.
+- The interface follows the console's display: 1080p in handheld mode, and the TV output
+  setting when docked.
+- HOME Menu shortcuts are not available.
+
 ## Updating
 
 Replace `switch/LunaNX/LunaNX.nro` with the new version. Your session and settings are kept.
