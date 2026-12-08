@@ -54,7 +54,17 @@ struct StreamSettings
     bool game_keyboard = true;
     // La croix directionnelle pousse le stick gauche au lieu d'envoyer ses flèches.
     bool dpad_as_stick = false;
+    // Optimisation vidéo, activée par défaut depuis 4.1.0 : le filtre de déblocage
+    // (le décodeur logiciel ne le saute plus) et le mode faible latence (chaque image
+    // décodée dès son arrivée, sur des fils par tranches plutôt que par images).
+    bool deblocking = true;
+    bool low_delay = true;
+    // Portée des deux sticks envoyés au jeu, de 25 à 200 % (100 % : telle quelle).
+    int stick_sensitivity = 100;
 };
+
+// Les valeurs proposées pour la sensibilité des sticks, en pour cent.
+const std::vector<int>& StickSensitivities();
 
 const std::vector<StreamSettings>& StreamPresets();
 StreamSettings LoadStreamSettings();

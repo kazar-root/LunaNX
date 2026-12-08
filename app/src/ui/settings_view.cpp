@@ -246,6 +246,22 @@ SettingsView::SettingsView(std::function<void()> on_signed_out)
     });
     list->addView(dpad);
 
+    // Portée des sticks envoyés au jeu : moins de 100 %, plus lent et plus précis ;
+    // plus de 100 %, plus rapide.
+    std::vector<std::string> sensitivity_labels;
+    for (const int value : StickSensitivities())
+        sensitivity_labels.push_back(std::to_string(value) + " %");
+    const auto& sensitivities = StickSensitivities();
+    const auto chosen = std::find(sensitivities.begin(), sensitivities.end(), settings_.stick_sensitivity);
+    auto* sensitivity = new brls::SelectorCell();
+    sensitivity->init(Tr("Sensibilité des joysticks"), sensitivity_labels,
+                      chosen == sensitivities.end() ? 3 : static_cast<int>(chosen - sensitivities.begin()),
+                      [this](int index) {
+                          settings_.stick_sensitivity = StickSensitivities()[index];
+                          Save();
+                      });
+    list->addView(sensitivity);
+
     auto* audio = new brls::BooleanCell();
     audio->init(Tr("Son"), settings_.audio_enabled, [this](bool on) {
         settings_.audio_enabled = on;
@@ -268,6 +284,23 @@ SettingsView::SettingsView(std::function<void()> on_signed_out)
                      Save();
                  });
     list->addView(buffer);
+
+    // Optimisation vidéo, activée par défaut : le décodeur ne saute plus le filtre de
+    // déblocage (moins de blocs à l'image) et décode chaque image dès son arrivée. À
+    // couper si le jeu saccade. Pris en compte au lancement du jeu suivant.
+    auto* deblocking = new brls::BooleanCell();
+    deblocking->init(Tr("Filtre de déblocage"), settings_.deblocking, [this](bool on) {
+        settings_.deblocking = on;
+        Save();
+    });
+    list->addView(deblocking);
+
+    auto* low_delay = new brls::BooleanCell();
+    low_delay->init(Tr("Mode faible latence"), settings_.low_delay, [this](bool on) {
+        settings_.low_delay = on;
+        Save();
+    });
+    list->addView(low_delay);
 
     auto* debug = new brls::BooleanCell();
     debug->init(Tr("Infos techniques en jeu (L3 + R3)"), settings_.debug_diagnostics, [this](bool on) {

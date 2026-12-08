@@ -203,6 +203,8 @@ void StreamView::HandleInput(const brls::ControllerState& state)
     pad.left_y = input::AxisToXInput(-ly);
     pad.right_x = input::AxisToXInput(rx);
     pad.right_y = input::AxisToXInput(-ry);
+    // Réglage « Sensibilité des joysticks », avant la croix : poussée, elle va au bord.
+    pad = input::ScaleSticks(pad, session_->settings().stick_sensitivity);
     // La croix envoie ses flèches ; elle ne pousse le stick gauche que si le réglage
     // « Croix directionnelle comme joystick gauche » est activé (jusqu'à 3.1.3, elle
     // poussait toujours aussi le stick, ce qui gênait les jeux qui distinguent les deux).

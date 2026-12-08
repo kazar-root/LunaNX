@@ -80,6 +80,9 @@ StreamSettings Normalize(StreamSettings settings)
         settings.region = "Auto";
     if (!OneOf(settings.rumble_strength, {"High", "Low"}))
         settings.rumble_strength = "High";
+    const auto& sensitivities = StickSensitivities();
+    if (std::find(sensitivities.begin(), sensitivities.end(), settings.stick_sensitivity) == sensitivities.end())
+        settings.stick_sensitivity = 100;
     return settings;
 }
 
@@ -119,6 +122,12 @@ const std::vector<StreamSettings>& StreamPresets()
         return std::vector<StreamSettings> {p720, p720_30, p1080, p1080_30};
     }();
     return presets;
+}
+
+const std::vector<int>& StickSensitivities()
+{
+    static const std::vector<int> values {25, 50, 75, 100, 125, 150, 175, 200};
+    return values;
 }
 
 StreamSettings ApplyStreamPreset(const StreamSettings& current, const std::string& preset_id)
@@ -169,6 +178,9 @@ StreamSettings LoadStreamSettings()
     settings.rumble_strength = JsonField(r, "rumble_strength", settings.rumble_strength);
     settings.game_keyboard = JsonBool(r, "game_keyboard", settings.game_keyboard);
     settings.dpad_as_stick = JsonBool(r, "dpad_as_stick", settings.dpad_as_stick);
+    settings.deblocking = JsonBool(r, "deblocking", settings.deblocking);
+    settings.low_delay = JsonBool(r, "low_latency", settings.low_delay);
+    settings.stick_sensitivity = JsonInt(r, "stick_sensitivity", settings.stick_sensitivity);
     return Normalize(settings);
 }
 
@@ -197,6 +209,9 @@ bool SaveStreamSettings(const StreamSettings& settings)
     json_object_set_new(r, "rumble_strength", json_string(clean.rumble_strength.c_str()));
     json_object_set_new(r, "game_keyboard", json_boolean(clean.game_keyboard));
     json_object_set_new(r, "dpad_as_stick", json_boolean(clean.dpad_as_stick));
+    json_object_set_new(r, "deblocking", json_boolean(clean.deblocking));
+    json_object_set_new(r, "low_latency", json_boolean(clean.low_delay));
+    json_object_set_new(r, "stick_sensitivity", json_integer(clean.stick_sensitivity));
 
     char* text = json_dumps(r, JSON_INDENT(2));
     if (!text)

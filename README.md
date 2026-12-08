@@ -1,12 +1,12 @@
 <p align="center">
-  <img src="resources/img/lunanx_logo.png" width="260" alt="LunaNX 4.0.0 logo">
+  <img src="resources/img/lunanx_logo.png" width="260" alt="LunaNX 4.1.0 logo">
 </p>
 
-<h1 align="center">LunaNX 4.0.0</h1>
+<h1 align="center">LunaNX 4.1.0</h1>
 <p align="center"><strong>Amazon Luna cloud gaming on Nintendo Switch and Switch 2</strong></p>
 
 <p align="center">
-  <a href="https://github.com/kazar-root/LunaNX/releases/tag/v4.0.0"><img src="https://img.shields.io/badge/release-v4.0.0-8955ff" alt="Release v4.0.0"></a>
+  <a href="https://github.com/kazar-root/LunaNX/releases/tag/v4.1.0"><img src="https://img.shields.io/badge/release-v4.1.0-8955ff" alt="Release v4.1.0"></a>
   <img src="https://img.shields.io/badge/platform-Switch%20%7C%20Switch%202%20Homebrew-e60012" alt="Nintendo Switch and Switch 2 homebrew">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue" alt="GPL-3.0 license"></a>
 </p>
@@ -17,7 +17,7 @@ with Joy-Con, a Pro Controller or the console in handheld mode.
 
 **Created by KazaR-RooT.** This is the official LunaNX repository.
 
-**[Download LunaNX 4.0.0](https://github.com/kazar-root/LunaNX/releases/tag/v4.0.0)** ·
+**[Download LunaNX 4.1.0](https://github.com/kazar-root/LunaNX/releases/tag/v4.1.0)** ·
 [Installation guide](INSTALLATION.md) · [Release notes](RELEASE_NOTES.md) · [Report an issue](https://github.com/kazar-root/LunaNX/issues)
 
 > LunaNX is an unofficial community project, independent of Amazon and Nintendo. You need
@@ -28,6 +28,25 @@ with Joy-Con, a Pro Controller or the console in handheld mode.
 **You can even play Warhammer 40,000: Space Marine 2 on the Switch with LunaNX, since December 4, 2026.**
 
 ![Warhammer 40,000: Space Marine 2 in the LunaNX library on a Nintendo Switch](docs/screenshots/v3/space-marine-2.jpg)
+
+## What's new in 4.1.0
+
+The video optimization and stick sensitivity of LunaONE V1.5, on Switch and Switch 2.
+
+- **Video optimization, on by default.** Two new settings, both **activated by default**, can
+  be turned off in **Settings** at any time:
+  - **Deblocking filter**: the Switch decodes the stream in software, and until 4.0.0 LunaNX
+    skipped part of H.264's deblocking filter to save time. It now applies the whole filter,
+    which removes the blocks that compression leaves on the picture. If a game stutters, turn
+    it off in **Settings › Deblocking filter**.
+  - **Low latency mode**: each picture is decoded as soon as it arrives. Turned off, the
+    decoder works on several pictures at once: more throughput, a little more latency.
+
+  Both take effect at the next game. Thanks to **Kronos256**, who found this combination on
+  Anbernic handhelds.
+- **Settings › Stick sensitivity**: from 25 % to 200 % in steps of 25 % (100 % by default).
+  Below 100 % the sticks are slower and more precise, above 100 % faster. The D-pad as left
+  stick still pushes the stick all the way.
 
 ## What's new in 4.0.0
 

@@ -103,6 +103,21 @@ GamepadState DpadAsLeftStick(GamepadState state)
     return state;
 }
 
+GamepadState ScaleSticks(GamepadState state, int percent)
+{
+    if (percent == 100)
+        return state;
+    const auto scale = [percent](std::int16_t value) {
+        const long scaled = static_cast<long>(value) * percent / 100;
+        return static_cast<std::int16_t>(std::clamp(scaled, -32768L, 32767L));
+    };
+    state.left_x = scale(state.left_x);
+    state.left_y = scale(state.left_y);
+    state.right_x = scale(state.right_x);
+    state.right_y = scale(state.right_y);
+    return state;
+}
+
 std::int16_t AxisToXInput(float value)
 {
     const float clamped = std::clamp(value, -1.0f, 1.0f);

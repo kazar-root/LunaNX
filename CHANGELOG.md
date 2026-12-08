@@ -1,5 +1,17 @@
 # Changelog
 
+## v4.1.0 — 2026-12-08
+
+- **Settings › Deblocking filter** (on by default): the software decoder applies H.264's whole
+  loop filter (`skip_loop_filter` default). Until 4.0.0 it skipped it on non-reference pictures
+  (on all of them in the Original image mode). Off, it skips it on every picture.
+- **Settings › Low latency mode** (on by default): `AV_CODEC_FLAG_LOW_DELAY` and slice threads,
+  as before. Off: no low-delay flag, and frame plus slice threads (3) for more throughput.
+- **Settings › Stick sensitivity**: both sticks scaled from 25 % to 200 % (100 % by default),
+  held at the edge, before the D-pad as left stick.
+- Settings saved by 4.0.0 or before start with both video settings on; the JSON keys are
+  `deblocking`, `low_latency` and `stick_sensitivity`.
+
 ## v4.0.0 — 2026-12-07
 
 - **Nintendo Switch 2** build (thanks to Zak Thompson, pull request #7): libounce and

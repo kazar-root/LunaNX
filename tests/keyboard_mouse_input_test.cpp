@@ -168,5 +168,17 @@ int main()
     pad.right_x = 5;
     moved = DpadAsLeftStick(pad);
     assert(moved.buttons == 0 && moved.left_x == -32767 && moved.left_y == 0 && moved.right_x == 5);
+
+    // Stick sensitivity: both sticks scaled, held at the edge; 100 % leaves them.
+    pad = {};
+    pad.left_x = 20000;
+    pad.left_y = -32768;
+    pad.right_x = -1000;
+    pad.right_y = 400;
+    moved = ScaleSticks(pad, 50);
+    assert(moved.left_x == 10000 && moved.left_y == -16384 && moved.right_x == -500 && moved.right_y == 200);
+    moved = ScaleSticks(pad, 200);
+    assert(moved.left_x == 32767 && moved.left_y == -32768 && moved.right_x == -2000 && moved.right_y == 800);
+    assert(ScaleSticks(pad, 100) == pad);
     return 0;
 }

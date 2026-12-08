@@ -55,6 +55,10 @@ struct GamepadState
 // stick lui-même est poussé plus loin.
 GamepadState DpadAsLeftStick(GamepadState state);
 
+// Réglage « Sensibilité des joysticks » : les deux sticks multipliés par `percent`
+// (25 à 200), bornés au bord. 100 les laisse tels quels.
+GamepadState ScaleSticks(GamepadState state, int percent);
+
 // Messages du data channel « inputChannel » (protobuf, relevé sur le client web) :
 //   champ 104 = état manette { 2: séquence, 3: boutons XInput, 4/5: gâchettes,
 //                              6/7: stick gauche X/Y, 8/9: stick droit X/Y,

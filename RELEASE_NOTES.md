@@ -1,7 +1,7 @@
-# LunaNX 4.0.0 — Nintendo Switch 2 and an on-screen keyboard for games
+# LunaNX 4.1.0 — Video optimization and stick sensitivity
 
-A new version: LunaNX 4.0.0 runs on Nintendo Switch 2 as well as Switch, and its on-screen
-keyboard works in games. Created by **KazaR-RooT**.
+LunaNX 4.1.0 brings the video optimization and stick sensitivity of LunaONE V1.5 to Switch
+and Switch 2. Created by **KazaR-RooT**.
 
 ## Which file?
 
@@ -13,36 +13,25 @@ library (libounce) and draws with Vulkan instead of deko3d.
 
 ## New
 
-- **Nintendo Switch 2 version.** 1080p stream by default, 720p in **Settings › Stream
-  resolution**. HOME Menu shortcuts are not available on Switch 2.
-- **30 FPS by default** on both consoles, the most stable choice. 4.0.0 switches every console
-  to 30 FPS once; **60 FPS** is in **Settings › Frame rate**, and is kept once chosen.
-- **An on-screen keyboard that works in games**, the same as LunaONE's. Games such as
-  Fallout 4 ask you to type a name or other details during play. Press **L + ZL + R + ZR**
-  together: a keyboard in your language appears over the game, and each key reaches the game
-  as soon as it is typed. **A** types, **B** deletes, **X** is a space, **Y** is Shift, **+** sends Enter and
-  closes it. On the console's screen, tap the keys. **Settings › Virtual keyboard** turns it off
-  for games that use that combination.
-- **Previous and next pages beside PLAY**: **‹ 10 previous** and **10 next ›** turn the
-  library's pages, as in LunaONE.
-- **Settings › Rumble strength**: High or Low.
+- **Video optimization, on by default.** Two settings, both **activated by default**, can be
+  turned off in **Settings** at any time:
+  - **Deblocking filter**: the console decodes the stream in software, and until 4.0.0 LunaNX
+    skipped part of H.264's deblocking filter to save time. It now applies the whole filter,
+    which removes the blocks that compression leaves on the picture. If a game stutters, turn
+    it off in **Settings › Deblocking filter**.
+  - **Low latency mode**: each picture is decoded as soon as it arrives. Turned off, the
+    decoder works on several pictures at once: more throughput, a little more latency.
 
-<p align="center">
-  <img src="https://raw.githubusercontent.com/kazar-root/LunaNX/main/docs/screenshots/v3/fallout4-keyboard.jpg" width="80%" alt="The on-screen keyboard over Fallout 4 GOTY on a Nintendo Switch">
-</p>
-<p align="center"><sub>The on-screen keyboard in Fallout 4 GOTY on a Nintendo Switch.</sub></p>
+  Both take effect at the next game.
+- **Settings › Stick sensitivity**: from 25 % to 200 % in steps of 25 % (100 % by default).
+  Below 100 % the sticks are slower and more precise, above 100 % faster.
 
-## Fixed
-
-- **The D-pad no longer acts as a stick.** Until 3.1.3 it also pushed the left stick, which
-  some games read as stick movement (reported on a Switch Lite). It now sends only its arrows.
-  **Settings › D-pad as left stick** (off by default) makes it push the left stick for games
-  that ignore the D-pad.
-- Controllers no longer rumble faintly at startup.
+The same settings arrive on computers, phones, TVs and Anbernic handhelds in [LunaONE V1.5](https://github.com/kazar-root/LunaONE/releases/tag/V1.5).
 
 ## Thanks
 
-Thanks to Zak Thompson, who gave me the idea and the Switch 2 port (pull request #7).
+Thanks to **Kronos256**, who found the deblocking filter and low latency combination on
+Anbernic handhelds and suggested these settings.
 
 ## Install or update
 

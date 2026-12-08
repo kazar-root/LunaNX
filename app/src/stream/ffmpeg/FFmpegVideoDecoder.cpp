@@ -168,12 +168,13 @@ int FFmpegVideoDecoder::setup(int video_format, int width, int height,
 
     m_packet = av_packet_alloc();
 
-    int perf_lvl = LOW_LATENCY_DECODE;
+    // Réglages › Optimisation vidéo, activés par défaut depuis 4.1.0 : le filtre de
+    // déblocage (désactivé, le décodeur logiciel le saute pour gagner du temps, au prix
+    // de blocs visibles) et le mode faible latence.
+    const auto video_settings = lunanx::LoadStreamSettings();
+    int perf_lvl = video_settings.low_delay ? LOW_LATENCY_DECODE : 0;
 #if defined(PLATFORM_SWITCH)
-    // H.264 deblocking is one of the largest software decode costs on Tegra X1.
-    // The cloud stream is already filtered by the encoder, so trading a small
-    // amount of edge quality for stable frame time is preferable to frame loss.
-    if (!m_uses_hardware_frames)
+    if (!m_uses_hardware_frames && !video_settings.deblocking)
         perf_lvl |= DISABLE_LOOP_FILTER;
 #endif
 
@@ -217,14 +218,8 @@ int FFmpegVideoDecoder::setup(int video_format, int width, int height,
         return fail_setup("alloc_context", AVERROR(ENOMEM));
     }
 
-    if (perf_lvl & DISABLE_LOOP_FILTER) {
-        const auto settings = lunanx::LoadStreamSettings();
-        const auto tuning = lunanx::video::ResolveQualityTuning(settings.image_quality_mode);
-        // Keep deblocking on reference pictures in enhanced modes. This removes
-        // persistent block edges while still skipping work on disposable frames.
-        m_decoder_context->skip_loop_filter = tuning.preserve_reference_deblocking
-            ? AVDISCARD_NONREF : AVDISCARD_ALL;
-    }
+    if (perf_lvl & DISABLE_LOOP_FILTER)
+        m_decoder_context->skip_loop_filter = AVDISCARD_ALL;
 
     if (perf_lvl & LOW_LATENCY_DECODE)
         // Use low delay single threaded encoding
@@ -236,15 +231,19 @@ int FFmpegVideoDecoder::setup(int video_format, int width, int height,
     m_decoder_context->flags2 |= AV_CODEC_FLAG2_FAST;
 
     // NVDEC submits asynchronously and does not benefit from CPU threads.
-    // Slice threading keeps software decoding parallel without holding
-    // dependent pictures in FFmpeg's frame-thread pipeline.
+    // In low latency mode, slice threading keeps software decoding parallel
+    // without holding dependent pictures in FFmpeg's frame-thread pipeline;
+    // without it, frame threads add throughput at the cost of two pictures.
     const int decoder_threads = m_uses_hardware_frames ? 1 : 3;
+    const bool slice_only = video_settings.low_delay;
     m_decoder_context->thread_type =
-        m_uses_hardware_frames ? 0 : FF_THREAD_SLICE;
+        m_uses_hardware_frames ? 0 : slice_only ? FF_THREAD_SLICE : FF_THREAD_FRAME | FF_THREAD_SLICE;
     m_decoder_context->thread_count = decoder_threads;
     append_setup_diagnostic(
         std::string("threading=") +
-        (m_uses_hardware_frames ? "hardware-async-1" : "slice-3"));
+        (m_uses_hardware_frames ? "hardware-async-1" : slice_only ? "slice-3" : "frame-slice-3") +
+        " deblocking=" + ((perf_lvl & DISABLE_LOOP_FILTER) ? "0" : "1") +
+        " low_delay=" + (video_settings.low_delay ? "1" : "0"));
 
     m_decoder_context->width = width;
     m_decoder_context->height = height;
