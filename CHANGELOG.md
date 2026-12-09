@@ -1,5 +1,22 @@
 # Changelog
 
+## v4.2.0 — 2026-12-09
+
+- **On-screen keyboard size, opacity and place**, as in LunaONE V1.6 (shared `GameKeyboard`
+  and `PaintGameKeyboard`). With the keyboard open, **ZL** / **ZR** pressed alone change its
+  size (40 % to 100 %, steps of 10) and **L** / **R** its opacity (20 % to 100 %); the chord
+  still opens and closes it, because a shoulder acts only when released alone. On the
+  console's screen, − and + beside the line of text do the same, and holding the line of text
+  or the edge for 3 seconds lets a finger drag the keyboard anywhere. Keys are drawn with the
+  chosen opacity, their letters stay readable.
+- **L3** or the **@#&** key: two pages of symbols and accented letters, **ABC** back to the
+  letters. **−** closes the keyboard; **+** still sends Enter and closes it.
+- Touch: each finger types on landing, on the nearest key when it lands between two, several
+  at once (borealis `RawTouchState` read each frame).
+- **Settings › On-screen keyboard size**, **opacity** and **position** (Default / Custom).
+  JSON keys `virtual_keyboard_size`, `virtual_keyboard_opacity`, `virtual_keyboard_x` and
+  `virtual_keyboard_y`; settings from 4.1.0 or before start at 100 %, 100 % and the bottom.
+
 ## v4.1.0 — 2026-12-08
 
 - **Settings › Deblocking filter** (on by default): the software decoder applies H.264's whole

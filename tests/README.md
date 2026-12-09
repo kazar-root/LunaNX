@@ -29,7 +29,9 @@ c++ -std=c++20 -Wall -Wextra -Werror -Iapp/src tests/keyboard_mouse_input_test.c
 
 `game_keyboard_test.cpp` checks the on-screen keyboard of the game (the same as LunaONE's):
 L + ZL + R + ZR opens and closes it, the controller types while it is open, the French layout,
-Shift, delete, space, + for Enter, the repeat of a held direction, and taps on its keys:
+Shift, delete, space, + for Enter, − to close, L3 for the symbols, the repeat of a held direction,
+L / R for its opacity and ZL / ZR for its size, fingers on its keys and on − and +, and a finger
+held 3 s that moves it, always whole on the screen:
 
 ```sh
 c++ -std=c++20 -Wall -Wextra -Werror -Iapp/src tests/game_keyboard_test.cpp app/src/ui/game_keyboard.cpp \

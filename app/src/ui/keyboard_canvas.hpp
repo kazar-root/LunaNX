@@ -9,12 +9,14 @@
 #include <cstdint>
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace lunanx::ui
 {
 
 // Le pinceau du clavier de LunaONE (ui::PaintGameKeyboard), sur NanoVG, décalé en
-// (x, y). ⇧, ⌫ et le curseur ▏ manquent aux polices de l'app : ils sont tracés.
+// (x, y). Ses icônes sont des polygones et des traits ; ⇧, ⌫ et le curseur ▏, que
+// les polices de l'app n'ont pas, restent tracés s'ils arrivent comme texte.
 class KeyboardCanvas
 {
   public:
@@ -25,14 +27,54 @@ class KeyboardCanvas
     {
         nvgBeginPath(vg_);
         nvgRoundedRect(vg_, x_ + left, y_ + top, width, height, radius);
-        nvgFillColor(vg_, Color(fill));
-        nvgFill(vg_);
-        if (stroke >> 24)
+        if (fill >> 24)
+        {
+            nvgFillColor(vg_, Color(fill));
+            nvgFill(vg_);
+        }
+        if ((stroke >> 24) && line > 0)
         {
             nvgStrokeWidth(vg_, line);
             nvgStrokeColor(vg_, Color(stroke));
             nvgStroke(vg_);
         }
+    }
+
+    // Corners as x, y pairs: the Shift and Backspace icons, those of the size and the opacity.
+    void Polygon(const std::vector<float>& points, std::uint32_t fill, std::uint32_t stroke, float line)
+    {
+        if (points.size() < 4)
+            return;
+        nvgBeginPath(vg_);
+        nvgMoveTo(vg_, x_ + points[0], y_ + points[1]);
+        for (std::size_t i = 2; i + 1 < points.size(); i += 2)
+            nvgLineTo(vg_, x_ + points[i], y_ + points[i + 1]);
+        nvgClosePath(vg_);
+        if (fill >> 24)
+        {
+            nvgFillColor(vg_, Color(fill));
+            nvgFill(vg_);
+        }
+        if ((stroke >> 24) && line > 0)
+        {
+            nvgLineJoin(vg_, NVG_ROUND);
+            nvgStrokeWidth(vg_, line);
+            nvgStrokeColor(vg_, Color(stroke));
+            nvgStroke(vg_);
+        }
+    }
+
+    void Line(float x1, float y1, float x2, float y2, std::uint32_t color, float line)
+    {
+        if (!(color >> 24) || line <= 0)
+            return;
+        nvgBeginPath(vg_);
+        nvgMoveTo(vg_, x_ + x1, y_ + y1);
+        nvgLineTo(vg_, x_ + x2, y_ + y2);
+        nvgLineCap(vg_, NVG_ROUND);
+        nvgStrokeWidth(vg_, line);
+        nvgStrokeColor(vg_, Color(color));
+        nvgStroke(vg_);
     }
 
     float TextWidth(const std::string& text, float size)

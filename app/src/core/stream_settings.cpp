@@ -83,6 +83,13 @@ StreamSettings Normalize(StreamSettings settings)
     const auto& sensitivities = StickSensitivities();
     if (std::find(sensitivities.begin(), sensitivities.end(), settings.stick_sensitivity) == sensitivities.end())
         settings.stick_sensitivity = 100;
+    // Par pas de 10, comme dans le jeu.
+    if (settings.keyboard_size < 40 || settings.keyboard_size > 100 || settings.keyboard_size % 10 != 0)
+        settings.keyboard_size = 100;
+    if (settings.keyboard_opacity < 20 || settings.keyboard_opacity > 100 || settings.keyboard_opacity % 10 != 0)
+        settings.keyboard_opacity = 100;
+    settings.keyboard_x = std::clamp(settings.keyboard_x, 0, 100);
+    settings.keyboard_y = std::clamp(settings.keyboard_y, 0, 100);
     return settings;
 }
 
@@ -181,6 +188,10 @@ StreamSettings LoadStreamSettings()
     settings.deblocking = JsonBool(r, "deblocking", settings.deblocking);
     settings.low_delay = JsonBool(r, "low_latency", settings.low_delay);
     settings.stick_sensitivity = JsonInt(r, "stick_sensitivity", settings.stick_sensitivity);
+    settings.keyboard_size = JsonInt(r, "virtual_keyboard_size", settings.keyboard_size);
+    settings.keyboard_opacity = JsonInt(r, "virtual_keyboard_opacity", settings.keyboard_opacity);
+    settings.keyboard_x = JsonInt(r, "virtual_keyboard_x", settings.keyboard_x);
+    settings.keyboard_y = JsonInt(r, "virtual_keyboard_y", settings.keyboard_y);
     return Normalize(settings);
 }
 
@@ -212,6 +223,10 @@ bool SaveStreamSettings(const StreamSettings& settings)
     json_object_set_new(r, "deblocking", json_boolean(clean.deblocking));
     json_object_set_new(r, "low_latency", json_boolean(clean.low_delay));
     json_object_set_new(r, "stick_sensitivity", json_integer(clean.stick_sensitivity));
+    json_object_set_new(r, "virtual_keyboard_size", json_integer(clean.keyboard_size));
+    json_object_set_new(r, "virtual_keyboard_opacity", json_integer(clean.keyboard_opacity));
+    json_object_set_new(r, "virtual_keyboard_x", json_integer(clean.keyboard_x));
+    json_object_set_new(r, "virtual_keyboard_y", json_integer(clean.keyboard_y));
 
     char* text = json_dumps(r, JSON_INDENT(2));
     if (!text)

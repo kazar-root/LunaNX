@@ -1,12 +1,12 @@
 <p align="center">
-  <img src="resources/img/lunanx_logo.png" width="260" alt="LunaNX 4.1.0 logo">
+  <img src="resources/img/lunanx_logo.png" width="260" alt="LunaNX 4.2.0 logo">
 </p>
 
-<h1 align="center">LunaNX 4.1.0</h1>
+<h1 align="center">LunaNX 4.2.0</h1>
 <p align="center"><strong>Amazon Luna cloud gaming on Nintendo Switch and Switch 2</strong></p>
 
 <p align="center">
-  <a href="https://github.com/kazar-root/LunaNX/releases/tag/v4.1.0"><img src="https://img.shields.io/badge/release-v4.1.0-8955ff" alt="Release v4.1.0"></a>
+  <a href="https://github.com/kazar-root/LunaNX/releases/tag/v4.2.0"><img src="https://img.shields.io/badge/release-v4.2.0-8955ff" alt="Release v4.2.0"></a>
   <img src="https://img.shields.io/badge/platform-Switch%20%7C%20Switch%202%20Homebrew-e60012" alt="Nintendo Switch and Switch 2 homebrew">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue" alt="GPL-3.0 license"></a>
 </p>
@@ -17,7 +17,7 @@ with Joy-Con, a Pro Controller or the console in handheld mode.
 
 **Created by KazaR-RooT.** This is the official LunaNX repository.
 
-**[Download LunaNX 4.1.0](https://github.com/kazar-root/LunaNX/releases/tag/v4.1.0)** ·
+**[Download LunaNX 4.2.0](https://github.com/kazar-root/LunaNX/releases/tag/v4.2.0)** ·
 [Installation guide](INSTALLATION.md) · [Release notes](RELEASE_NOTES.md) · [Report an issue](https://github.com/kazar-root/LunaNX/issues)
 
 > LunaNX is an unofficial community project, independent of Amazon and Nintendo. You need
@@ -28,6 +28,23 @@ with Joy-Con, a Pro Controller or the console in handheld mode.
 **You can even play Warhammer 40,000: Space Marine 2 on the Switch with LunaNX, since December 4, 2026.**
 
 ![Warhammer 40,000: Space Marine 2 in the LunaNX library on a Nintendo Switch](docs/screenshots/v3/space-marine-2.jpg)
+
+## What's new in 4.2.0
+
+The on-screen keyboard of LunaONE V1.6: resize it, move it, see the game through it.
+
+- **Size and opacity.** In game, with the keyboard open (**L + ZL + R + ZR**), **ZL** / **ZR**
+  make it smaller or larger (40 % to 100 %) and **L** / **R** less or more opaque (20 % to
+  100 %): the game shows through it, and the letters of the keys stay readable. On the
+  console's screen, the **−** and **+** beside the line of text do the same.
+- **Move it with a finger.** Hold the line of text or the edge of the keyboard for 3 seconds:
+  a purple bar fills, then the keyboard follows your finger. It stays where you leave it.
+- **Symbols and accented letters.** **L3** or the **@#&** key shows two pages of symbols;
+  **ABC** brings the letters back. **−** now closes the keyboard, and **+** still sends Enter
+  and closes it.
+- **Settings › On-screen keyboard size**, **On-screen keyboard opacity** and **On-screen
+  keyboard position** keep what you chose in game; **Default** puts the keyboard back at the
+  bottom.
 
 ## What's new in 4.1.0
 
@@ -205,6 +222,7 @@ password only on the official Amazon page shown by LunaNX.
 | Close the search / return to All games | **B** |
 | Leave a running game | **ZL + ZR + −** together, or **Ctrl + Alt + Shift + Q** on a USB keyboard |
 | Type text in a game with the on-screen keyboard | **L + ZL + R + ZR** together (**Settings › Virtual keyboard**) |
+| On-screen keyboard: size / opacity / symbols / close | **ZL / ZR**, **L / R**, **L3**, **−** |
 | Toggle battery, clock, bitrate and FPS | **+ and −** together during gameplay |
 | Technical overlay, if enabled in Settings | **L3 + R3** |
 | Quit LunaNX | **Main menu → Quit**, or the HOME button (**+** and **−** never quit) |

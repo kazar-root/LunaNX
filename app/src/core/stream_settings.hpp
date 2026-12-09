@@ -61,6 +61,13 @@ struct StreamSettings
     bool low_delay = true;
     // Portée des deux sticks envoyés au jeu, de 25 à 200 % (100 % : telle quelle).
     int stick_sensitivity = 100;
+    // Le clavier violet : sa taille (40 à 100 %), son opacité (20 à 100 %), et sa place
+    // en pour cent de l'espace autour de lui (en bas au centre au départ). Changées aussi
+    // en jeu : L / R l'opacité, ZL / ZR la taille, un doigt gardé 3 s le déplace.
+    int keyboard_size = 100;
+    int keyboard_opacity = 100;
+    int keyboard_x = 50;
+    int keyboard_y = 100;
 };
 
 // Les valeurs proposées pour la sensibilité des sticks, en pour cent.

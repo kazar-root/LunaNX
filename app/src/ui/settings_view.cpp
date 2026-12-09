@@ -237,6 +237,42 @@ SettingsView::SettingsView(std::function<void()> on_signed_out)
     });
     list->addView(keyboard);
 
+    // Sa taille et son opacité, changées aussi en jeu (ZL / ZR, L / R) ; sa place, que
+    // « D’origine » remet en bas au centre.
+    const auto percent_labels = [](int from) {
+        std::vector<std::string> labels;
+        for (int value = from; value <= 100; value += 10)
+            labels.push_back(std::to_string(value) + " %");
+        return labels;
+    };
+    auto* keyboard_size = new brls::SelectorCell();
+    keyboard_size->init(Tr("Taille du clavier virtuel"), percent_labels(40), (settings_.keyboard_size - 40) / 10,
+                        [this](int index) {
+                            settings_.keyboard_size = 40 + index * 10;
+                            Save();
+                        });
+    list->addView(keyboard_size);
+    auto* keyboard_opacity = new brls::SelectorCell();
+    keyboard_opacity->init(Tr("Opacité du clavier virtuel"), percent_labels(20), (settings_.keyboard_opacity - 20) / 10,
+                           [this](int index) {
+                               settings_.keyboard_opacity = 20 + index * 10;
+                               Save();
+                           });
+    list->addView(keyboard_opacity);
+    const StreamSettings usual;
+    const bool moved = settings_.keyboard_x != usual.keyboard_x || settings_.keyboard_y != usual.keyboard_y;
+    auto* keyboard_place = new brls::SelectorCell();
+    keyboard_place->init(Tr("Position du clavier virtuel"), {Tr("D’origine"), Tr("Personnalisée")}, moved ? 1 : 0,
+                         [this](int index) {
+                             if (index != 0)
+                                 return;
+                             const StreamSettings usual;
+                             settings_.keyboard_x = usual.keyboard_x;
+                             settings_.keyboard_y = usual.keyboard_y;
+                             Save();
+                         });
+    list->addView(keyboard_place);
+
     // Désactivé : la croix envoie ses flèches seules. Activé : elle pousse le stick
     // gauche à la place, pour les jeux qui ne lisent pas la croix.
     auto* dpad = new brls::BooleanCell();

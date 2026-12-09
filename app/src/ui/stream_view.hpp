@@ -15,8 +15,11 @@
 
 struct AVFrame;
 
+#include <array>
 #include <chrono>
 #include <deque>
+#include <map>
+#include <set>
 #include <string>
 #include <memory>
 #include <vector>
@@ -27,7 +30,8 @@ namespace lunanx
 // Plein écran pendant une partie : vidéo, état de connexion et manette.
 // Quitter : ZL + ZR + Moins, ou Ctrl + Alt + Maj + Q au clavier.
 // Batterie/heure/débit/FPS : Plus + Moins.
-// Clavier en jeu : L + ZL + R + ZR, le clavier de LunaONE par-dessus le jeu.
+// Clavier en jeu : L + ZL + R + ZR, le clavier de LunaONE par-dessus le jeu ;
+// L / R son opacité, ZL / ZR sa taille, un doigt gardé 3 s dessus le déplace.
 class StreamView : public brls::Box
 {
   public:
@@ -53,6 +57,12 @@ class StreamView : public brls::Box
     void QueueTyped(const std::vector<ui::TypedKey>& typed);
     void SendTypedKeys(std::chrono::steady_clock::time_point now);
     void DrawGameKeyboard(NVGcontext* vg, float x, float y, float width, float height);
+    // L'écran tactile en mode portable, lu à chaque image : un doigt posé sur le
+    // clavier lui appartient jusqu'à ce qu'il se lève (touches, − et +, gardé 3 s
+    // pour le déplacer).
+    void UpdateGameKeyboardTouches(std::chrono::steady_clock::time_point now);
+    // Sa taille, son opacité et sa place changées en jeu vont dans les réglages.
+    void SaveKeyboardLook();
 
     std::unique_ptr<LunaStreamSession> session_;
     std::string title_;
@@ -77,6 +87,10 @@ class StreamView : public brls::Box
     bool state_sent_ = false;
     KeyboardMouseInput keyboard_mouse_;
     ui::GameKeyboard keyboard_;
+    // Le cadre où il est dessiné (x, y, largeur, hauteur), et les doigts sur l'écran.
+    std::array<float, 4> keyboard_frame_ {0, 0, 1280, 720};
+    std::set<int> keyboard_fingers_;
+    std::map<int, std::array<float, 2>> keyboard_touches_;
     struct TypedEvent
     {
         std::string key;

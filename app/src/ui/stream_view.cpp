@@ -92,16 +92,10 @@ StreamView::StreamView(std::shared_ptr<const luna::LunaClient> client, luna::Gam
     session_ = std::make_unique<LunaStreamSession>(std::move(client), std::move(game));
     controller_layout_ = session_->settings().controller_layout;
     show_debug_ = session_->settings().debug_diagnostics;
-    // Sur l'écran de la console, un doigt tape aussi les touches du clavier.
-    addGestureRecognizer(new brls::TapGestureRecognizer([this](brls::TapGestureStatus status, brls::Sound*) {
-        if (status.state != brls::GestureState::END || !keyboard_.Open())
-            return;
-        const auto& frame = getFrame();
-        std::vector<ui::TypedKey> typed;
-        keyboard_.Tap(status.position.x - frame.getMinX(), status.position.y - frame.getMinY(), frame.getWidth(),
-                      frame.getHeight(), typed);
-        QueueTyped(typed);
-    }));
+    // La taille, l'opacité et la place du clavier, des réglages. Sur l'écran de la
+    // console, un doigt tape aussi ses touches (UpdateGameKeyboardTouches).
+    const auto& settings = session_->settings();
+    keyboard_.SetLook({settings.keyboard_size, settings.keyboard_opacity, settings.keyboard_x, settings.keyboard_y});
     session_->start();
 }
 
@@ -240,14 +234,16 @@ bool StreamView::UpdateGameKeyboard(const brls::ControllerState& state, std::chr
         return false;
     }
     // Les boutons de la Switch tels qu'ils sont nommés : A tape, B efface, X espace,
-    // Y majuscule, + valide (le clavier les nomme ainsi, quel que soit le réglage des boutons).
+    // Y majuscule, L3 les symboles, + valide, − ferme, L / R l'opacité, ZL / ZR la taille
+    // (le clavier les nomme ainsi, quel que soit le réglage des boutons).
     input::GamepadState keys;
     const std::pair<brls::ControllerButton, std::uint16_t> buttons[] = {
         {brls::BUTTON_UP, input::kDpadUp},     {brls::BUTTON_DOWN, input::kDpadDown},
         {brls::BUTTON_LEFT, input::kDpadLeft}, {brls::BUTTON_RIGHT, input::kDpadRight},
         {brls::BUTTON_A, input::kA},           {brls::BUTTON_B, input::kB},
         {brls::BUTTON_X, input::kX},           {brls::BUTTON_Y, input::kY},
-        {brls::BUTTON_START, input::kStart},   {brls::BUTTON_LB, input::kLeftShoulder},
+        {brls::BUTTON_START, input::kStart},   {brls::BUTTON_BACK, input::kBack},
+        {brls::BUTTON_LSB, input::kLeftThumb}, {brls::BUTTON_LB, input::kLeftShoulder},
         {brls::BUTTON_RB, input::kRightShoulder}};
     for (const auto& [button, bit] : buttons)
         if (state.buttons[button])
@@ -260,7 +256,12 @@ bool StreamView::UpdateGameKeyboard(const brls::ControllerState& state, std::chr
     std::vector<ui::TypedKey> typed;
     const bool captured = keyboard_.Update(keys, now, typed);
     QueueTyped(typed);
-    if (!captured)
+    if (keyboard_.Open())
+        UpdateGameKeyboardTouches(now);
+    keyboard_.Hold(now);
+    if (keyboard_.TakeLookChanged())
+        SaveKeyboardLook();
+    if (!captured && !keyboard_.Open())
         return false;
     if ((!state_sent_ || last_state_ != input::GamepadState {} || now - last_report_at_ >= std::chrono::milliseconds(100)) &&
         session_->send_gamepad({}))
@@ -270,6 +271,67 @@ bool StreamView::UpdateGameKeyboard(const brls::ControllerState& state, std::chr
         last_report_at_ = now;
     }
     return true;
+}
+
+void StreamView::UpdateGameKeyboardTouches(std::chrono::steady_clock::time_point now)
+{
+    std::vector<brls::RawTouchState> touches;
+    brls::Application::getPlatform()->getInputManager()->updateTouchStates(&touches);
+    const auto [left, top, width, height] = keyboard_frame_;
+    std::set<int> down;
+    for (const auto& touch : touches)
+    {
+        if (!touch.pressed)
+            continue;
+        down.insert(touch.fingerId);
+        const float x = touch.position.x - left, y = touch.position.y - top;
+        const auto id = static_cast<std::uint64_t>(touch.fingerId);
+        if (keyboard_fingers_.count(touch.fingerId) != 0)
+        {
+            keyboard_touches_[touch.fingerId] = {x, y};
+            keyboard_.TouchMove(id, x, y, width, height, 76);
+            continue;
+        }
+        // Posé à côté du clavier : pas le sien.
+        if (keyboard_touches_.count(touch.fingerId) != 0)
+            continue;
+        keyboard_touches_[touch.fingerId] = {x, y};
+        std::vector<ui::TypedKey> typed;
+        if (keyboard_.TouchDown(id, x, y, width, height, 76, now, typed))
+            keyboard_fingers_.insert(touch.fingerId);
+        QueueTyped(typed);
+        if (!keyboard_.Open())
+            break;
+    }
+    // Levés là où ils étaient en dernier.
+    for (auto it = keyboard_touches_.begin(); it != keyboard_touches_.end();)
+    {
+        if (down.count(it->first) != 0)
+        {
+            ++it;
+            continue;
+        }
+        if (keyboard_fingers_.erase(it->first) != 0)
+            keyboard_.TouchUp(static_cast<std::uint64_t>(it->first), it->second[0], it->second[1], width, height, 76);
+        it = keyboard_touches_.erase(it);
+    }
+    if (!keyboard_.Open())
+    {
+        keyboard_fingers_.clear();
+        // Ceux encore posés restent ignorés jusqu'à ce qu'ils se lèvent.
+    }
+}
+
+void StreamView::SaveKeyboardLook()
+{
+    const auto look = keyboard_.Look();
+    auto settings = LoadStreamSettings();
+    settings.keyboard_size = look.size;
+    settings.keyboard_opacity = look.opacity;
+    settings.keyboard_x = look.x;
+    settings.keyboard_y = look.y;
+    if (!SaveStreamSettings(settings))
+        brls::Logger::warning("Clavier virtuel : réglages non enregistrés");
 }
 
 namespace
@@ -397,6 +459,7 @@ void StreamView::draw(NVGcontext* vg, float x, float y, float width, float heigh
 
 void StreamView::DrawGameKeyboard(NVGcontext* vg, float x, float y, float width, float height)
 {
+    keyboard_frame_ = {x, y, width, height};
     nvgSave(vg);
     ui::KeyboardCanvas canvas(vg, x, y, ui::Font(ui::FontRole::Medium));
     ui::PaintGameKeyboard(canvas, keyboard_.View(), width, height);
