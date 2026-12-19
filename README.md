@@ -1,12 +1,12 @@
 <p align="center">
-  <img src="resources/img/lunanx_logo.png" width="260" alt="LunaNX 5.0.0 logo">
+  <img src="resources/img/lunanx_logo.png" width="260" alt="LunaNX 5.0.1 logo">
 </p>
 
-<h1 align="center">LunaNX 5.0.0</h1>
+<h1 align="center">LunaNX 5.0.1</h1>
 <p align="center"><strong>Amazon Luna cloud gaming on Nintendo Switch and Switch 2</strong></p>
 
 <p align="center">
-  <a href="https://github.com/kazar-root/LunaNX/releases/tag/v5.0.0"><img src="https://img.shields.io/badge/release-v5.0.0-6fe3ff" alt="Release v5.0.0"></a>
+  <a href="https://github.com/kazar-root/LunaNX/releases/tag/v5.0.1"><img src="https://img.shields.io/badge/release-v5.0.1-6fe3ff" alt="Release v5.0.1"></a>
   <img src="https://img.shields.io/badge/platform-Switch%20%7C%20Switch%202%20Homebrew-e60012" alt="Nintendo Switch and Switch 2 homebrew">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue" alt="GPL-3.0 license"></a>
 </p>
@@ -17,7 +17,7 @@ with Joy-Con, a Pro Controller or the console in handheld mode.
 
 **Created by KazaR-RooT.** This is the official LunaNX repository.
 
-**[Download LunaNX 5.0.0](https://github.com/kazar-root/LunaNX/releases/tag/v5.0.0)** ·
+**[Download LunaNX 5.0.1](https://github.com/kazar-root/LunaNX/releases/tag/v5.0.1)** ·
 [Installation guide](INSTALLATION.md) · [Release notes](RELEASE_NOTES.md) · [Report an issue](https://github.com/kazar-root/LunaNX/issues)
 
 > LunaNX is an unofficial community project, independent of Amazon and Nintendo. You need
@@ -28,6 +28,13 @@ with Joy-Con, a Pro Controller or the console in handheld mode.
 **You can even play Warhammer 40,000: Space Marine 2 on the Switch with LunaNX, since December 4, 2026.**
 
 ![Warhammer 40,000: Space Marine 2 in the LunaNX library on a Nintendo Switch](docs/screenshots/v3/space-marine-2.jpg)
+
+## What's new in 5.0.1
+
+- **Local co-op:** up to four paired controllers have independent player slots in supported games. Joy-Con pairs count as one controller. Player slots stay stable across controller disconnections and reconnections.
+- **Search keyboard:** the Switch renderer can request further command memory when a complex screen needs it, preventing the reported deko3d command-buffer exhaustion.
+- **Library navigation:** empty sections and disabled pagination buttons are handled safely.
+- **Cancel a launch:** The Back button (B with the default layout) opens a confirmation even while the game is connecting or waiting for the first visible frame. Choose **Yes, leave** to cancel or terminate the remote Luna session and return to the library.
 
 ## What's new in 5.0.0
 

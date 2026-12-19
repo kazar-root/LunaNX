@@ -136,7 +136,9 @@ bool ParseRumble(const std::uint8_t* data, std::size_t size, RumbleCommand& out)
         if (!ReadVarint(data, end, pos, field) || (field & 7) != 0 || !ReadVarint(data, end, pos, value))
             break;
         const auto level = static_cast<std::uint8_t>(value > 255 ? 255 : value);
-        if ((field >> 3) == 3)
+        if ((field >> 3) == 1)
+            out.device_id = static_cast<std::uint32_t>(value);
+        else if ((field >> 3) == 3)
             out.heavy = level;
         else if ((field >> 3) == 4)
             out.light = level;

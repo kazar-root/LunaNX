@@ -172,6 +172,10 @@ namespace nvg {
             /* State. */
             dk::UniqueCmdBuf m_dyn_cmd_buf;
             CCmdMemRing<1> m_dyn_cmd_mem;
+            // Additional command memory for a busy frame, reused after the ring's fence.
+            std::vector<CMemPool::Handle> m_extra_cmd_mem;
+            size_t m_extra_cmd_used = 0;
+            static void AddDynamicCommandMemory(void* user, DkCmdBuf buffer, size_t minimum);
             std::optional<CMemPool::Handle> m_vertex_buffer;
             CShader m_vertex_shader;
             CShader m_fragment_shader;

@@ -50,11 +50,15 @@ class LunaStreamSession
 
     void start();
     void request_stop();
+    // Join signaling and release the remote game; may run off the UI thread after request_stop().
+    void finish_remote_session();
     void stop();
     // À appeler à chaque image depuis le thread d'interface.
     void poll();
 
-    bool send_gamepad(const input::GamepadState& state);
+    bool send_gamepad(const input::GamepadState& state, std::size_t slot = 0);
+    bool send_gamepad_connection(std::size_t slot, bool connected);
+    void set_gamepad_device(std::size_t slot, int id) { rumble_.SetDevice(slot, id); }
     // Clavier et souris USB : un message déjà encodé (touche, bouton, mouvement…),
     // envoyé sur le canal d'entrée comme le client web de Luna.
     bool send_input_message(const std::vector<uint8_t>& message);
@@ -146,6 +150,8 @@ class LunaStreamSession
     std::chrono::steady_clock::time_point last_ping_at_ {};
     std::array<int, 16> datachannel_rx_logged_ {};
 
+    // Owned by signaling_thread_ until it has joined.
+    std::string pending_job_id_, remote_session_id_;
     std::thread signaling_thread_;
     std::thread network_thread_;
     std::thread decoder_thread_;

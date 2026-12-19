@@ -2,6 +2,7 @@
 // Keyboard and mouse messages in the layout of the Luna web client
 // (proto.dcv.input.ClientMessage), and the server's pointer mode.
 #include "input/luna_input_encoder.hpp"
+#include "input/gamepad_slots.hpp"
 
 #include <cassert>
 #include <cstdint>
@@ -96,6 +97,49 @@ Bytes ServerMessage(const Bytes& protobuf)
 int main()
 {
     using namespace lunanx::input;
+
+    // Luna assigns a device ID and independent packet sequence to each pad.
+    LunaInputEncoder encoder;
+    GamepadState first, second;
+    first.buttons = kA;
+    second.buttons = kB | kDpadLeft;
+    second.left_x = -32767;
+    const auto one = Event(encoder.EncodeGamepad(first), 104);
+    const auto two = Event(encoder.EncodeGamepad(second, 1), 104);
+    assert(!one.count(1) && one.at(2).varint == 1 && one.at(3).varint == kA);
+    assert(two.at(1).varint == 1 && two.at(2).varint == 1 && two.at(3).varint == second.buttons);
+    assert(!two.count(6) && one.at(6).varint == 32767);
+    const auto joined = Event(LunaInputEncoder::EncodeGamepadConnection(1, true), 105);
+    assert(joined.at(1).varint == 1 && !joined.count(2));
+    const auto unplugged = Event(LunaInputEncoder::EncodeGamepadConnection(1, false), 105);
+    assert(unplugged.at(1).varint == 1 && unplugged.at(2).varint == 1);
+    assert(Event(encoder.EncodeGamepad(first), 104).at(2).varint == 2);
+    assert(Event(encoder.EncodeGamepad(second, 3), 104).at(1).varint == 3);
+
+    // A handheld and paired pads remain different players, even across a gap
+    // in the system's controller IDs or a disconnect and replacement.
+    ControllerSlots slots;
+    const std::array initial {32, 0, 3, 4};
+    slots.Update(initial);
+    assert(slots[0] == 32 && slots[1] == 0 && slots[2] == 3 && slots[3] == 4);
+    const std::array removed {32, 3, 4};
+    slots.Update(removed);
+    assert(slots[1] == -1 && slots[2] == 3);
+    const std::array rejoined {32, 1, 3, 4};
+    slots.Update(rejoined);
+    assert(slots[1] == 1 && slots[2] == 3);
+    GamepadDelivery delivery;
+    const auto now = GamepadDelivery::Clock::now();
+    std::vector<GamepadState> states;
+    std::vector<bool> connections;
+    auto state = [&](GamepadState value) { states.push_back(value); return true; };
+    auto connection = [&](bool value) { connections.push_back(value); return true; };
+    assert(delivery.Update(3, second, now, state, connection));
+    assert(connections.size() == 1 && connections.back() && states.back() == second);
+    assert(!delivery.Update(-1, {}, now, state, connection));
+    assert(!connections.back() && states.back() == GamepadState {});
+    assert(delivery.Update(4, first, now, state, connection));
+    assert(connections.back() && states.back() == first);
 
     // Keys: the browser's KeyboardEvent.key, the location, and the keyboard timing.
     auto key = Event(LunaInputEncoder::EncodeKey("a", KeyLocation::Standard, true), 100);

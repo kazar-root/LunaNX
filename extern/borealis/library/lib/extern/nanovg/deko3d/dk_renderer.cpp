@@ -1,5 +1,6 @@
 #include <nanovg/dk_renderer.hpp>
 
+#include <algorithm>
 #include <stdarg.h>
 #include <stdlib.h>
 #include <stdio.h>
@@ -111,7 +112,8 @@ namespace nvg {
     {
         printf("DkRenderer create\n");
         /* Create a dynamic command buffer and allocate memory for it. */
-        m_dyn_cmd_buf = dk::CmdBufMaker{m_device}.create();
+        m_dyn_cmd_buf = dk::CmdBufMaker{m_device}.setUserData(this)
+            .setCbAddMem(AddDynamicCommandMemory).create();
         m_dyn_cmd_mem.allocate(m_data_mem_pool, DynamicCmdSize);
 
         m_image_descriptor_set.allocate(m_data_mem_pool);
@@ -152,7 +154,27 @@ namespace nvg {
         init_cmd_buf.destroy();
     }
 
+    void DkRenderer::AddDynamicCommandMemory(void* user, DkCmdBuf buffer, size_t minimum) {
+        auto& self = *static_cast<DkRenderer*>(user);
+        // deko3d continues recording the current list in a fresh slice. Never
+        // replace a slice used by this frame, even when it needs another one.
+        const size_t size = (std::max(DynamicCmdSize, minimum) + DK_CMDMEM_ALIGNMENT - 1)
+                            & ~(size_t(DK_CMDMEM_ALIGNMENT) - 1);
+        if (self.m_extra_cmd_used == self.m_extra_cmd_mem.size())
+            self.m_extra_cmd_mem.emplace_back();
+        auto& chunk = self.m_extra_cmd_mem[self.m_extra_cmd_used];
+        if (!chunk || chunk.getSize() < size) {
+            chunk.destroy();
+            chunk = self.m_data_mem_pool.allocate(static_cast<uint32_t>(size), DK_CMDMEM_ALIGNMENT);
+        }
+        if (!chunk) return; // Real allocation failure, handled by deko3d.
+        ++self.m_extra_cmd_used;
+        dkCmdBufAddMemory(buffer, chunk.getMemBlock(), chunk.getOffset(), chunk.getSize());
+    }
+
     DkRenderer::~DkRenderer() {
+        m_queue.waitIdle();
+        for (auto& chunk : m_extra_cmd_mem) chunk.destroy();
         if (m_vertex_buffer) {
             m_vertex_buffer->destroy();
         }
@@ -561,6 +583,9 @@ namespace nvg {
         if (ctx.ncalls > 0) {
             /* Prepare dynamic command buffer. */
             m_dyn_cmd_mem.begin(m_dyn_cmd_buf);
+            // The ring waited for the preceding GPU fence, including every
+            // additional slice recorded in that frame.
+            m_extra_cmd_used = 0;
 
             /* Update buffers with data. */
             this->UpdateVertexBuffer(ctx.verts, ctx.nverts * sizeof(NVGvertex));

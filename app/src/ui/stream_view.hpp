@@ -4,6 +4,7 @@
 #pragma once
 
 #include "input/controller_delivery_policy.hpp"
+#include "input/gamepad_slots.hpp"
 #include "input/select_combos.hpp"
 #include "input/stream_menu_buttons.hpp"
 #include "input/luna_input_encoder.hpp"
@@ -11,6 +12,9 @@
 #include "ui/game_keyboard.hpp"
 #include "ui/keyboard_mouse_input.hpp"
 #include "webrtc/luna_stream_session.hpp"
+
+#include <atomic>
+#include <thread>
 
 #include <borealis.hpp>
 
@@ -44,6 +48,13 @@ class StreamView : public brls::Box
 
   private:
     void HandleInput(const brls::ControllerState& state);
+    bool HandleLaunchInput(const brls::ControllerState& state);
+    void ConfirmLaunchExit();
+    void DrawClosing(NVGcontext* vg, float x, float y, float width, float height);
+    std::array<brls::ControllerState, input::kMaxGamepads> ReadControllers();
+    input::GamepadState MapController(const brls::ControllerState& state, std::size_t slot,
+        std::chrono::steady_clock::time_point now, const input::StreamMenuState* menu = nullptr);
+    bool SendController(std::size_t slot, const input::GamepadState& pad, std::chrono::steady_clock::time_point now);
     void DrawStatus(NVGcontext* vg, float x, float y, float width, float height);
     void DrawDebugOverlay(NVGcontext* vg, float x, float y, float width);
     void UpdateQuickStats(std::chrono::steady_clock::time_point now);
@@ -70,6 +81,10 @@ class StreamView : public brls::Box
     std::unique_ptr<brls::Image> launch_logo_;
     std::string controller_layout_;
     bool exiting_ = false;
+    bool launch_confirm_ = false, wait_launch_release_ = false, exit_pop_queued_ = false;
+    std::shared_ptr<bool> alive_ = std::make_shared<bool>(true);
+    std::atomic<bool> exit_ready_ {false};
+    std::thread exit_worker_;
     // Le jeu est « visible » dès qu'une image n'est plus noire (les jeux démarrent sur du noir).
     bool game_visible_ = false;
     std::chrono::steady_clock::time_point first_frame_at_ {};
@@ -82,15 +97,14 @@ class StreamView : public brls::Box
     bool show_quick_stats_ = false;
     input::StreamMenuButtons menu_buttons_;
     // − + L / R, croix ou A / B / X / Y, quand les réglages les demandent.
-    input::SelectCombos select_combos_;
+    std::array<input::SelectCombos, input::kMaxGamepads> select_combos_;
+    input::ControllerSlots controller_slots_;
+    std::array<input::GamepadDelivery, input::kMaxGamepads> gamepad_delivery_;
     StreamRateSampler rates_;
     BatteryEstimate battery_estimate_;
     bool quick_stats_sampled_ = false;
     std::chrono::steady_clock::time_point quick_stats_at_ {};
     std::string quick_clock_, quick_battery_, quick_rates_;
-    std::chrono::steady_clock::time_point last_report_at_ {};
-    input::GamepadState last_state_ {};
-    bool state_sent_ = false;
     KeyboardMouseInput keyboard_mouse_;
     ui::GameKeyboard keyboard_;
     // Le cadre où il est dessiné (x, y, largeur, hauteur), et les doigts sur l'écran.

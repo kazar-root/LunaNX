@@ -1629,6 +1629,24 @@ std::string LunaClient::CreateGameSessionJob(
     return job_id;
 }
 
+void LunaClient::CancelGameSessionJob(const std::string& job_id) const
+{
+    const auto result = Adopt(Call("cancelGameSessionJob",
+        json_pack("{s:i,s:s}", "timeout", 10000, "jobId", job_id.c_str())));
+    if (json_integer_value(json_object_get(result.get(), "errorCode")) != 0)
+        throw LunaError("Luna refused to cancel the game launch");
+}
+
+void LunaClient::TerminateGameSession(const std::string& session_id) const
+{
+    const auto result = Adopt(Call("terminateGameSession",
+        json_pack("{s:i,s:[s],s:s}", "timeout", 10000, "sessionIds", session_id.c_str(),
+                  "terminationReason", "OVERLAY_EXIT")));
+    if (json_array_size(json_object_get(result.get(), "failedIds")) > 0 ||
+        json_integer_value(json_object_get(result.get(), "errorCode")) != 0)
+        throw LunaError("Luna refused to end the game session");
+}
+
 SessionJob LunaClient::GetGameSessionJob(const std::string& job_id) const
 {
     auto result = Adopt(Call("getGameSessionJob",

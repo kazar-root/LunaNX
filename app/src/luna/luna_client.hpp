@@ -85,6 +85,8 @@ class LunaClient
         const std::vector<Region>& regions,
         const std::string& preferred_region) const;
     SessionJob GetGameSessionJob(const std::string& job_id) const;
+    void CancelGameSessionJob(const std::string& job_id) const;
+    void TerminateGameSession(const std::string& session_id) const;
 
     // Appel brut au proxy (POST JSON) ; lève LunaError en cas d'échec. Le résultat doit
     // être libéré avec json_decref.

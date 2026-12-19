@@ -23,6 +23,7 @@ LUNANX_SOURCE_ORIGIN(u86d0cb31882f7e48e9fb, "86d0cb31882f7e48e9fb")
 #include "stream/stream_diagnostics.hpp"
 
 #include <algorithm>
+#include <utility>
 #include <cstdio>
 #include <cstring>
 #include <fstream>
@@ -269,9 +270,9 @@ void LunaStreamSession::signaling_loop()
 
         set_status(Tr("Réservation d'une machine Luna…"));
         phase_.store(Phase::WaitingForServer);
-        const std::string job_id = client_->CreateGameSessionJob(
+        pending_job_id_ = client_->CreateGameSessionJob(
             game_, offer, input::LunaInputEncoder::RequestedChannels(), regions, settings_.region);
-        AppendStreamLog("JOB " + job_id);
+        AppendStreamLog("JOB " + pending_job_id_);
 
         if (!sleep_unless_stopped(std::chrono::milliseconds(1500)))
             return;
@@ -279,11 +280,15 @@ void LunaStreamSession::signaling_loop()
         luna::SessionJob job;
         while (!stop_requested_.load())
         {
-            job = client_->GetGameSessionJob(job_id);
+            job = client_->GetGameSessionJob(pending_job_id_);
             AppendStreamLog("JOB status=" + job.raw_status + " position=" + std::to_string(job.position_in_line) +
                             " wait_s=" + std::to_string(job.expected_wait_seconds));
             if (job.status != luna::SessionJobStatus::Pending)
+            {
+                remote_session_id_ = job.session_id;
+                pending_job_id_.clear();
                 break;
+            }
             set_status(job.raw_status.find("QUEUE") != std::string::npos
                 ? QueueStatusText(job)
                 : Tr("Démarrage de la machine distante…"));
@@ -541,7 +546,7 @@ void LunaStreamSession::on_datachannel_message(const char* msg, size_t len, uint
     input::RumbleCommand rumble;
     if (input::ParseRumble(reinterpret_cast<const uint8_t*>(msg), len, rumble))
     {
-        rumble_.Send(rumble.heavy, rumble.light);
+        rumble_.Send(rumble.device_id, rumble.heavy, rumble.light);
         if ((rumble.heavy || rumble.light) && rumble_events_logged_ < 5)
         {
             ++rumble_events_logged_;
@@ -572,7 +577,7 @@ void LunaStreamSession::on_datachannel_close()
     client_message_sid_ = -1;
 }
 
-bool LunaStreamSession::send_gamepad(const input::GamepadState& state)
+bool LunaStreamSession::send_gamepad(const input::GamepadState& state, std::size_t slot)
 {
     if (input_sid_ < 0)
         return false;
@@ -589,7 +594,7 @@ bool LunaStreamSession::send_gamepad(const input::GamepadState& state)
         peer_connection_datachannel_send_binary_sid(pc_, reinterpret_cast<char*>(ack.data()), ack.size(),
                                                     static_cast<uint16_t>(input_sid_));
     }
-    std::vector<uint8_t> report = input_encoder_.EncodeGamepad(state);
+    std::vector<uint8_t> report = input_encoder_.EncodeGamepad(state, slot);
     const int sent = peer_connection_datachannel_send_binary_sid(
         pc_, reinterpret_cast<char*>(report.data()), report.size(), static_cast<uint16_t>(input_sid_));
     if (sent < 0)
@@ -598,6 +603,11 @@ bool LunaStreamSession::send_gamepad(const input::GamepadState& state)
     if (count <= 3)
         AppendStreamLog("INPUT gamepad hex=" + HexPreview(report.data(), report.size(), 48));
     return true;
+}
+
+bool LunaStreamSession::send_gamepad_connection(std::size_t slot, bool connected)
+{
+    return send_input_message(input::LunaInputEncoder::EncodeGamepadConnection(slot, connected));
 }
 
 bool LunaStreamSession::send_input_message(const std::vector<uint8_t>& message)
@@ -630,11 +640,35 @@ void LunaStreamSession::request_stop()
     decoder_queue_cv_.notify_all();
 }
 
+void LunaStreamSession::finish_remote_session()
+{
+    if (signaling_thread_.joinable()) signaling_thread_.join();
+    try
+    {
+        if (!remote_session_id_.empty())
+            client_->TerminateGameSession(std::exchange(remote_session_id_, {}));
+        else if (!pending_job_id_.empty())
+        {
+            const auto job_id = std::exchange(pending_job_id_, {});
+            try { client_->CancelGameSessionJob(job_id); }
+            catch (const std::exception&)
+            {
+                const auto job = client_->GetGameSessionJob(job_id);
+                if (job.session_id.empty()) throw;
+                client_->TerminateGameSession(job.session_id);
+            }
+        }
+    }
+    catch (const std::exception& ex)
+    {
+        AppendStreamLog("SESSION cleanup failed: " + std::string(ex.what()));
+    }
+}
+
 void LunaStreamSession::stop()
 {
     request_stop();
-    if (signaling_thread_.joinable())
-        signaling_thread_.join();
+    finish_remote_session();
     if (network_thread_.joinable())
         network_thread_.join();
     // Après l'arrêt du réseau, pour qu'aucun message tardif ne relance la vibration.

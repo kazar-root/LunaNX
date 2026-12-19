@@ -45,6 +45,7 @@ std::uint32_t ServerMessageField(const std::uint8_t* data, std::size_t size);
 // 4: moteur léger }, de 0 à 255). Un message sans moteur arrête la vibration.
 struct RumbleCommand
 {
+    std::uint32_t device_id = 0;
     std::uint8_t heavy = 0;
     std::uint8_t light = 0;
 };

@@ -50,6 +50,8 @@ class SwitchInputManager : public InputManager
     void updateUnifiedControllerState(ControllerState* state) override;
 
     void updateControllerState(ControllerState* state, int controller) override;
+    // Stable HID ID: handheld or a numbered controller, even across gaps.
+    bool updateControllerStateForId(ControllerState* state, HidNpadIdType id);
 
     bool getKeyboardKeyState(BrlsKeyboardScancode key) override;
 
@@ -150,6 +152,8 @@ class SwitchInputManager : public InputManager
     HidVibrationDeviceHandle m_vibration_device_handheld[2];
     HidVibrationValue m_vibration_values_handheld[2];
     PadState padsState[GAMEPADS_MAX];
+    std::array<HidNpadIdType, GAMEPADS_MAX + 1> connectedIds {};
+    short connectedCount = 0;
     HidVibrationDeviceHandle m_vibration_device_handles[GAMEPADS_MAX][2];
     HidVibrationValue m_vibration_values[GAMEPADS_MAX][2];
     u32 padsStyleSet[GAMEPADS_MAX];

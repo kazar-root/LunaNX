@@ -1,5 +1,12 @@
 # Changelog
 
+## v5.0.1 — 2026-12-19
+
+- Fixed deko3d command-buffer exhaustion when the translucent Search keyboard and library render together.
+- Fixed focus routing in empty library sections and on disabled pagination controls.
+- Added four independent local player slots and per-controller vibration on Switch and Switch 2.
+- Added launch cancellation confirmation and explicit remote session cleanup, including when a reservation completes during cancellation.
+
 ## v5.0.0 — 2026-12-15
 
 - **The design of LunaONE 2.0, by DarkevilPT** ([fork](https://github.com/DarkevilPT/LunaONE)):

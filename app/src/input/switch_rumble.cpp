@@ -26,7 +26,9 @@ struct VibrationTarget
 };
 
 std::mutex g_mutex;
-VibrationTarget g_targets[] = {{HidNpadIdType_Handheld}, {HidNpadIdType_No1}};
+VibrationTarget g_targets[] = {{HidNpadIdType_Handheld}, {HidNpadIdType_No1}, {HidNpadIdType_No2},
+    {HidNpadIdType_No3}, {HidNpadIdType_No4}, {HidNpadIdType_No5}, {HidNpadIdType_No6},
+    {HidNpadIdType_No7}, {HidNpadIdType_No8}};
 
 u32 VibrationStyle(u32 styles)
 {
@@ -38,39 +40,61 @@ u32 VibrationStyle(u32 styles)
     return 0;
 }
 
-} // namespace
-
-void SwitchRumble::Send(std::uint8_t heavy, std::uint8_t light)
+void SendToDevice(int id, std::uint8_t heavy, std::uint8_t light, float scale)
 {
-    std::lock_guard<std::mutex> lock(g_mutex);
-    // Chaque actionneur HD reçoit les deux moteurs : basse fréquence (160 Hz) pour le
-    // moteur lourd, haute fréquence (320 Hz) pour le léger, comme le font les jeux Switch.
     HidVibrationValue value {};
-    value.amp_low = heavy / 255.0f * scale_;
+    value.amp_low = heavy / 255.0f * scale;
     value.freq_low = 160.0f;
-    value.amp_high = light / 255.0f * scale_;
+    value.amp_high = light / 255.0f * scale;
     value.freq_high = 320.0f;
     const HidVibrationValue values[2] = {value, value};
-
     for (auto& target : g_targets)
     {
+        if (static_cast<int>(target.id) != id) continue;
         const u32 style = VibrationStyle(hidGetNpadStyleSet(target.id));
-        if (!style)
-            continue;
+        if (!style) { target.style = 0; return; }
+        const s32 count = style == HidNpadStyleTag_NpadJoyLeft || style == HidNpadStyleTag_NpadJoyRight ? 1 : 2;
         if (style != target.style)
         {
-            const s32 count = style == HidNpadStyleTag_NpadJoyLeft || style == HidNpadStyleTag_NpadJoyRight ? 1 : 2;
             if (R_FAILED(hidInitializeVibrationDevices(target.handles, count, target.id,
-                                                       static_cast<HidNpadStyleTag>(style))))
-                continue;
+                                                       static_cast<HidNpadStyleTag>(style)))) return;
             target.style = style;
         }
-        const s32 count = style == HidNpadStyleTag_NpadJoyLeft || style == HidNpadStyleTag_NpadJoyRight ? 1 : 2;
         hidSendVibrationValues(target.handles, values, count);
+        return;
+    }
+}
+} // namespace
+
+void SwitchRumble::SetDevice(std::size_t slot, int id)
+{
+    if (slot >= devices_.size()) return;
+    std::lock_guard lock(g_mutex);
+    if (devices_[slot] == id) return;
+    SendToDevice(devices_[slot], 0, 0, scale_);
+    devices_[slot] = id;
+}
+
+void SwitchRumble::Send(std::size_t slot, std::uint8_t heavy, std::uint8_t light)
+{
+    if (slot >= devices_.size()) return;
+    std::lock_guard lock(g_mutex);
+    SendToDevice(devices_[slot], heavy, light, scale_);
+}
+
+void SwitchRumble::Stop()
+{
+    std::lock_guard lock(g_mutex);
+    for (auto& id : devices_)
+    {
+        SendToDevice(id, 0, 0, scale_);
+        id = -1;
     }
 }
 #else
-void SwitchRumble::Send(std::uint8_t, std::uint8_t) {}
+void SwitchRumble::SetDevice(std::size_t, int) {}
+void SwitchRumble::Send(std::size_t, std::uint8_t, std::uint8_t) {}
+void SwitchRumble::Stop() {}
 #endif
 
 } // namespace lunanx::input

@@ -3,6 +3,9 @@
 
 #pragma once
 
+#include "luna_input_encoder.hpp"
+
+#include <array>
 #include <cstdint>
 
 namespace lunanx::input
@@ -14,13 +17,15 @@ namespace lunanx::input
 class SwitchRumble
 {
   public:
-    void Send(std::uint8_t heavy, std::uint8_t light);
-    void Stop() { Send(0, 0); }
+    void SetDevice(std::size_t slot, int id);
+    void Send(std::size_t slot, std::uint8_t heavy, std::uint8_t light);
+    void Stop();
     // Facteur appliqué aux deux moteurs (1 = intensité demandée par le jeu).
     void SetScale(float scale) { scale_ = scale; }
 
   private:
     float scale_ = 1.0f;
+    std::array<int, kMaxGamepads> devices_ {-1, -1, -1, -1};
 };
 
 } // namespace lunanx::input

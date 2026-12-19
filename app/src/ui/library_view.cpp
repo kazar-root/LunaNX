@@ -552,7 +552,8 @@ void LibraryView::UpdateHeaderButtons()
         up = top_button_;
     else if (section_ == Section::Premium)
         up = menu_button_;
-    carousel_->setCustomNavigationRoute(brls::FocusDirection::UP, covers ? up : menu_button_);
+    if (carousel_->isFocusable())
+        carousel_->setCustomNavigationRoute(brls::FocusDirection::UP, covers ? up : menu_button_);
 }
 
 void LibraryView::ResetBackdrop()
@@ -1337,14 +1338,21 @@ void LibraryView::UpdatePageButtons()
                         : next   ? static_cast<brls::View*>(next_page_button_)
                                  : static_cast<brls::View*>(play_button_);
     play_button_->setCustomNavigationRoute(brls::FocusDirection::RIGHT, first);
-    previous_page_button_->setCustomNavigationRoute(brls::FocusDirection::LEFT, play_button_);
-    previous_page_button_->setCustomNavigationRoute(brls::FocusDirection::RIGHT,
-                                                    next ? static_cast<brls::View*>(next_page_button_)
-                                                         : static_cast<brls::View*>(previous_page_button_));
-    next_page_button_->setCustomNavigationRoute(brls::FocusDirection::LEFT,
-                                                previous ? static_cast<brls::View*>(previous_page_button_)
-                                                         : static_cast<brls::View*>(play_button_));
-    next_page_button_->setCustomNavigationRoute(brls::FocusDirection::RIGHT, next_page_button_);
+    if (previous)
+    {
+        previous_page_button_->setCustomNavigationRoute(brls::FocusDirection::LEFT, play_button_);
+        previous_page_button_->setCustomNavigationRoute(brls::FocusDirection::RIGHT,
+            next ? static_cast<brls::View*>(next_page_button_) : static_cast<brls::View*>(previous_page_button_));
+    }
+    if (next)
+    {
+        next_page_button_->setCustomNavigationRoute(brls::FocusDirection::LEFT,
+            previous ? static_cast<brls::View*>(previous_page_button_) : static_cast<brls::View*>(play_button_));
+        next_page_button_->setCustomNavigationRoute(brls::FocusDirection::RIGHT, next_page_button_);
+    }
+    auto* focused = brls::Application::getCurrentFocus();
+    if ((!previous && focused == previous_page_button_) || (!next && focused == next_page_button_))
+        brls::Application::giveFocus(first);
 }
 
 void LibraryView::SelectSection(Section section)

@@ -20,6 +20,7 @@ bool by_id = false, icon_only = false, empty = false, fail = false, fail_home = 
 bool navigation_without_history = false;
 int generation = 1, widget_calls = 0;
 
+bool cleanup_refused = false;
 std::string Dump(json_t* value)
 {
     assert(value);
@@ -112,6 +113,21 @@ HttpResponse HttpClient::Post(const std::string& url, const std::string&,
     // Personalized history must carry the active Luna profile on both API calls.
     assert(Header(headers, "x-amz-profile-token: test-profile-token"));
     assert(Header(headers, "x-amz-access-token: test-access"));
+    if (operation == "cancelGameSessionJob")
+    {
+        assert(std::string(json_string_value(json_object_get(request, "jobId"))) == "test-job");
+        assert(json_integer_value(json_object_get(request, "timeout")) == 10000);
+        json_decref(request);
+        return {200, cleanup_refused ? R"({"errorCode":1})" : R"({"errorCode":0})", {}};
+    }
+    if (operation == "terminateGameSession")
+    {
+        const auto ids = json_object_get(request, "sessionIds");
+        assert(json_array_size(ids) == 1 && std::string(json_string_value(json_array_get(ids, 0))) == "test-session");
+        assert(std::string(json_string_value(json_object_get(request, "terminationReason"))) == "OVERLAY_EXIT");
+        json_decref(request);
+        return {200, cleanup_refused ? R"({"failedIds":["test-session"]})" : R"({"failedIds":[]})", {}};
+    }
     if (operation == "getPage")
     {
         const char* service = json_string_value(json_object_get(request, "serviceToken"));
@@ -189,6 +205,14 @@ int main()
         assert(widget_calls == 2 && games.size() == 2 && games.front().game_id == "test-game-1");
         assert(client.FetchGameDetail(games.front()).play_token == "test-play-token");
         // The initial page itself may contain personalized content without navigation tabs.
+        client.CancelGameSessionJob("test-job");
+        client.TerminateGameSession("test-session");
+        cleanup_refused = true;
+        bool cancel_refused = false, terminate_refused = false;
+        try { client.CancelGameSessionJob("test-job"); } catch (const LunaError&) { cancel_refused = true; }
+        try { client.TerminateGameSession("test-session"); } catch (const LunaError&) { terminate_refused = true; }
+        assert(cancel_refused && terminate_refused);
+        cleanup_refused = false;
         const auto initial_shelves = client.FetchShelves();
         const auto initial = RecentGamesForShelves(initial_shelves, {});
         assert(initial.size() == 1 && initial.front().game_id == "test-game-1");

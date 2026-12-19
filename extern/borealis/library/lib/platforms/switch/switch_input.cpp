@@ -229,37 +229,47 @@ void SwitchInputManager::updateUnifiedControllerState(ControllerState* state)
 
 short SwitchInputManager::getControllersConnectedCount()
 {
-    padUpdate(&this->padStateHandheld);
-    int extra       = padStateHandheld.active_handheld ? 1 : 0;
-    int controllers = extra;
-    for (int i = 0; i < GAMEPADS_MAX - extra; i++)
+    connectedCount = 0;
+    padUpdate(&padStateHandheld);
+    if (padIsConnected(&padStateHandheld))
+        connectedIds[connectedCount++] = HidNpadIdType_Handheld;
+    for (int i = 0; i < GAMEPADS_MAX; ++i)
     {
-        padUpdate(&this->padsState[i]);
-        if (padsState[i].style_set == 0)
-            break;
-        controllers++;
+        padUpdate(&padsState[i]);
+        if (padIsConnected(&padsState[i]))
+            connectedIds[connectedCount++] = static_cast<HidNpadIdType>(i);
     }
-    return controllers;
+    return connectedCount;
 }
 
 void SwitchInputManager::updateControllerState(ControllerState* state, int controller)
 {
-    padUpdate(&this->padStateHandheld);
-    if (controller == 0 && padStateHandheld.active_handheld)
+    if (controller < 0 || controller >= connectedCount) { *state = {}; return; }
+    updateControllerStateForId(state, connectedIds[controller]);
+}
+
+bool SwitchInputManager::updateControllerStateForId(ControllerState* state, HidNpadIdType id)
+{
+    *state = {};
+    if (id == HidNpadIdType_Handheld)
     {
+        padUpdate(&padStateHandheld);
+        if (!padIsConnected(&padStateHandheld)) return false;
         updateControllerStateInner(state, &padStateHandheld);
-        return;
+        return true;
     }
-
-    int localController = padStateHandheld.active_handheld ? controller - 1 : controller;
-    PadState* pad       = &this->padsState[localController];
-    updateControllerStateInner(state, pad);
-
-    if (padsStyleSet[localController] != pad->style_set)
+    const int index = static_cast<int>(id);
+    if (index < 0 || index >= GAMEPADS_MAX) return false;
+    auto* pad = &padsState[index];
+    padUpdate(pad);
+    if (padsStyleSet[index] != pad->style_set)
     {
-        padsStyleSet[localController] = pad->style_set;
-        clearVibration(localController);
+        padsStyleSet[index] = pad->style_set;
+        if (padIsConnected(pad)) clearVibration(index);
     }
+    if (!padIsConnected(pad)) return false;
+    updateControllerStateInner(state, pad);
+    return true;
 }
 
 void SwitchInputManager::updateControllerStateInner(ControllerState* state, PadState* pad)
@@ -402,27 +412,29 @@ void SwitchInputManager::sendRumbleInternal(HidVibrationDeviceHandle vibration_d
 
 void SwitchInputManager::sendRumble(unsigned short controller, unsigned short lowFreqMotor, unsigned short highFreqMotor)
 {
-    padUpdate(&this->padStateHandheld);
-    if (controller == 0 && padStateHandheld.active_handheld)
+    if (controller >= getControllersConnectedCount()) return;
+    const auto id = connectedIds[controller];
+    if (id == HidNpadIdType_Handheld)
     {
         sendRumbleInternal(m_vibration_device_handheld, m_vibration_values_handheld, lowFreqMotor, highFreqMotor);
         return;
     }
 
-    int localController = padStateHandheld.active_handheld ? controller - 1 : controller;
+    const int localController = static_cast<int>(id);
     sendRumbleInternal(m_vibration_device_handles[localController], m_vibration_values[localController], lowFreqMotor, highFreqMotor);
 }
 
 void SwitchInputManager::sendRumble(unsigned short controller, unsigned short lowFreqMotor, unsigned short highFreqMotor, unsigned short leftTriggerFreqMotor, unsigned short rightTriggerFreqMotor)
 {
-    padUpdate(&this->padStateHandheld);
-    if (controller == 0 && padStateHandheld.active_handheld)
+    if (controller >= getControllersConnectedCount()) return;
+    const auto id = connectedIds[controller];
+    if (id == HidNpadIdType_Handheld)
     {
         sendRumbleInternal(m_vibration_device_handheld, m_vibration_values_handheld, lowFreqMotor, highFreqMotor, leftTriggerFreqMotor, rightTriggerFreqMotor);
         return;
     }
 
-    int localController = padStateHandheld.active_handheld ? controller - 1 : controller;
+    const int localController = static_cast<int>(id);
     sendRumbleInternal(m_vibration_device_handles[localController], m_vibration_values[localController], lowFreqMotor, highFreqMotor, leftTriggerFreqMotor, rightTriggerFreqMotor);
 }
 
@@ -788,15 +800,9 @@ void SwitchInputManager::setHalfJoyConMappingEnabled(bool enabled)
 
 bool SwitchInputManager::isHalfJoyConMappingActive(int controller) const
 {
-    if (!halfMappingEnabled || controller < 0 || controller >= GAMEPADS_MAX)
-        return false;
-    if (padStateHandheld.active_handheld)
-    {
-        if (controller == 0)
-            return false;
-        --controller;
-    }
-    return halfJoyConSide(padsState[controller].style_set) != HalfJoyConSide::NONE;
+    if (!halfMappingEnabled || controller < 0 || controller >= connectedCount ||
+        connectedIds[controller] == HidNpadIdType_Handheld) return false;
+    return halfJoyConSide(padsState[static_cast<int>(connectedIds[controller])].style_set) != HalfJoyConSide::NONE;
 }
 
 void SwitchInputManager::refreshHalfJoyConClaims()

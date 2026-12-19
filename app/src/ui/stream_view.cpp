@@ -22,6 +22,7 @@ LUNANX_SOURCE_ORIGIN(u344b356fdce442f337f5, "344b356fdce442f337f5")
 
 #ifdef __SWITCH__
 #include <switch.h>
+#include <borealis/platforms/switch/switch_input.hpp>
 #endif
 
 namespace lunanx
@@ -101,6 +102,8 @@ StreamView::StreamView(std::shared_ptr<const luna::LunaClient> client, luna::Gam
 
 StreamView::~StreamView()
 {
+    *alive_ = false;
+    if (exit_worker_.joinable()) exit_worker_.join();
     brls::Application::getPlatform()->getInputManager()->setPointerLock(false);
     if (session_)
         session_->stop();
@@ -110,30 +113,128 @@ StreamView::~StreamView()
 
 void StreamView::Exit()
 {
-    if (exiting_)
-        return;
+    if (exiting_) return;
     exiting_ = true;
-    if (session_)
+    keyboard_mouse_.ReleaseAll(*session_);
+    brls::Application::getPlatform()->getInputManager()->setPointerLock(false);
+    session_->request_stop();
+    // Keep the UI responsive when Luna is still answering a reservation or
+    // termination request. GPU/decoder teardown stays on the UI thread.
+    exit_worker_ = std::thread([this] {
+        session_->finish_remote_session();
+        exit_ready_.store(true, std::memory_order_release);
+    });
+}
+
+void StreamView::DrawClosing(NVGcontext* vg, float x, float y, float width, float height)
+{
+    nvgBeginPath(vg);
+    nvgRect(vg, x, y, width, height);
+    nvgFillColor(vg, nvgRGB(0, 0, 0));
+    nvgFill(vg);
+    DrawCenteredText(vg, x + width / 2, y + height / 2, 24, nvgRGB(245, 246, 248),
+                     Tr("Fermeture de la partie…"));
+    if (exit_ready_.load(std::memory_order_acquire) && !exit_pop_queued_)
     {
-        keyboard_mouse_.ReleaseAll(*session_);
-        session_->request_stop();
+        exit_pop_queued_ = true;
+        brls::sync([] { brls::Application::popActivity(); });
     }
-    brls::sync([] { brls::Application::popActivity(); });
+}
+
+void StreamView::ConfirmLaunchExit()
+{
+    if (launch_confirm_ || exiting_) return;
+    launch_confirm_ = true;
+    const auto alive = alive_;
+    brls::sync([this, alive] {
+        if (!*alive || exiting_) return;
+        auto* dialog = new brls::Dialog(Tr("Quitter la partie ?"));
+        const auto no = [this, alive] {
+            if (*alive) { launch_confirm_ = false; wait_launch_release_ = true; }
+        };
+        dialog->addButton(Tr("Non"), no);
+        dialog->addButton(Tr("Oui, quitter"), [this, alive] {
+            if (*alive) { launch_confirm_ = false; Exit(); }
+        });
+        // B is an explicit negative response, using the same dismissal callback.
+        dialog->getAppletFrame()->registerAction(Tr("Non"), brls::BUTTON_B,
+            [dialog, no](brls::View*) { dialog->close(no); return true; });
+        dialog->open();
+    });
+}
+
+bool StreamView::HandleLaunchInput(const brls::ControllerState& state)
+{
+    if (launch_confirm_) return true;
+    if (wait_launch_release_)
+    {
+        if (state.buttons[brls::BUTTON_A] || state.buttons[brls::BUTTON_B]) return true;
+        wait_launch_release_ = false;
+    }
+    const auto phase = session_->phase();
+    const bool back = state.buttons[SwapsMenuButtons(controller_layout_) ? brls::BUTTON_A : brls::BUTTON_B];
+    if (back && (phase == LunaStreamSession::Phase::Failed || phase == LunaStreamSession::Phase::Ended))
+    {
+        Exit();
+        return true;
+    }
+    // The transport can be connected long before the first visible frame. A
+    // confirmation already open must survive the transition to streaming.
+    if (back && !game_visible_)
+    {
+        ConfirmLaunchExit();
+        return true;
+    }
+    return false;
+}
+
+std::array<brls::ControllerState, input::kMaxGamepads> StreamView::ReadControllers()
+{
+    auto* input = static_cast<brls::SwitchInputManager*>(brls::Application::getPlatform()->getInputManager());
+    std::array<brls::ControllerState, GAMEPADS_MAX + 1> detected {};
+    std::array<int, GAMEPADS_MAX + 1> ids {};
+    std::size_t count = 0;
+    // Each Npad represents one console player (a Joy-Con pair is one pad).
+    for (int candidate = -1; candidate < GAMEPADS_MAX; ++candidate)
+    {
+        const auto id = candidate < 0 ? HidNpadIdType_Handheld : static_cast<HidNpadIdType>(candidate);
+        if (input->updateControllerStateForId(&detected[count], id)) ids[count++] = static_cast<int>(id);
+    }
+    std::array<int, input::kMaxGamepads> before {};
+    for (std::size_t slot = 0; slot < before.size(); ++slot) before[slot] = controller_slots_[slot];
+    controller_slots_.Update(std::span<const int>(ids.data(), count));
+    std::array<brls::ControllerState, input::kMaxGamepads> states {};
+    for (std::size_t slot = 0; slot < states.size(); ++slot)
+    {
+        const auto id = controller_slots_[slot];
+        if (const auto found = std::find(ids.begin(), ids.begin() + count, id); found != ids.begin() + count)
+            states[slot] = detected[found - ids.begin()];
+        if (before[slot] != id)
+        {
+            select_combos_[slot] = {};
+            if (slot == 0) { menu_buttons_ = {}; pair_held_ = false; debug_combo_was_down_ = false; }
+            session_->set_gamepad_device(slot, id);
+        }
+    }
+    return states;
+}
+
+bool StreamView::SendController(std::size_t slot, const input::GamepadState& pad,
+                                std::chrono::steady_clock::time_point now)
+{
+    int device = controller_slots_[slot];
+    // Keep the original neutral player-one report for keyboard/mouse-only use.
+    if (slot == 0 && device < 0 && controller_slots_[1] < 0 && controller_slots_[2] < 0 && controller_slots_[3] < 0)
+        device = 0x100;
+    return gamepad_delivery_[slot].Update(device, pad, now,
+        [this, slot](const auto& state) { return session_->send_gamepad(state, slot); },
+        [this, slot](bool connected) { return session_->send_gamepad_connection(slot, connected); });
 }
 
 void StreamView::HandleInput(const brls::ControllerState& state)
 {
     const auto now = std::chrono::steady_clock::now();
     const auto phase = session_->phase();
-
-    // Quitter : + et − gardés 5 secondes (plus bas) ; B suffit tant que le jeu n'a pas démarré.
-    const bool not_playing = phase != LunaStreamSession::Phase::Streaming &&
-                             phase != LunaStreamSession::Phase::Connecting;
-    if (not_playing && state.buttons[brls::BUTTON_B])
-    {
-        Exit();
-        return;
-    }
 
     // L3 + R3 n'affiche/masque les infos techniques que si l'option est activée dans les
     // réglages : en jeu, les deux sticks sont souvent enfoncés ensemble sans le vouloir.
@@ -180,6 +281,15 @@ void StreamView::HandleInput(const brls::ControllerState& state)
     if (menu.toggle_stats)
         show_quick_stats_ = !show_quick_stats_;
 
+    const auto pad = MapController(state, 0, now, &menu);
+    if (SendController(0, pad, now) &&
+        menu_buttons_.OnReportDelivered(pad.buttons & input::kStart, pad.buttons & input::kBack, now))
+        gamepad_delivery_[0].ForceNext();
+}
+
+input::GamepadState StreamView::MapController(const brls::ControllerState& state, std::size_t slot,
+    std::chrono::steady_clock::time_point now, const input::StreamMenuState* menu)
+{
     // Les combinaisons avec − des réglages, pour une manette sans sticks (comme NxNow) :
     // − + L / R cliquent les sticks, − + croix envoie la vraie croix tant qu'elle pousse le
     // stick gauche, − + A / B / X / Y poussent le stick droit vers la place du bouton.
@@ -202,27 +312,28 @@ void StreamView::HandleInput(const brls::ControllerState& state)
             raw.buttons |= bit;
     raw.left_trigger = state.buttons[brls::BUTTON_LT] ? 0xff : 0x00;
     raw.right_trigger = state.buttons[brls::BUTTON_RT] ? 0xff : 0x00;
-    const auto combos = select_combos_.Update(raw, combo_options, now, input::FaceLayout::Nintendo);
+    const auto combos = select_combos_[slot].Update(raw, combo_options, now, input::FaceLayout::Nintendo);
     // L + R + − : − appartient aux infos jusqu'à son relâchement.
-    if (menu.hold_shoulders)
-        select_combos_.Swallow();
+    if (menu && menu->hold_shoulders)
+        select_combos_[slot].Swallow();
     const auto held = combos.state.buttons;
 
     input::GamepadState pad;
     pad.buttons |= held & (input::kDpadUp | input::kDpadDown | input::kDpadLeft | input::kDpadRight);
-    if (menu.start) pad.buttons |= input::kStart;
-    if (menu.guide) pad.buttons |= input::kGuide;
-    if (combo_options.Any() ? (held & input::kBack) && !menu.hold_shoulders : menu.back)
+    if (menu ? menu->start : (held & input::kStart)) pad.buttons |= input::kStart;
+    if (menu && menu->guide) pad.buttons |= input::kGuide;
+    const bool hold_shoulders = menu && menu->hold_shoulders;
+    if (menu && !combo_options.Any() ? menu->back : (held & input::kBack) && !hold_shoulders)
         pad.buttons |= input::kBack;
     // L3 / R3 : le stick cliqué, ou L / R pressés avec − (hors des infos).
     const auto click = [&](std::uint16_t bit, brls::ControllerButton button) {
-        if ((held & bit) && (state.buttons[button] || !menu.hold_shoulders))
+        if ((held & bit) && (state.buttons[button] || !hold_shoulders))
             pad.buttons |= bit;
     };
     click(input::kLeftThumb, brls::BUTTON_LSB);
     click(input::kRightThumb, brls::BUTTON_RSB);
-    if ((held & input::kLeftShoulder) && !menu.hold_shoulders) pad.buttons |= input::kLeftShoulder;
-    if ((held & input::kRightShoulder) && !menu.hold_shoulders) pad.buttons |= input::kRightShoulder;
+    if ((held & input::kLeftShoulder) && !hold_shoulders) pad.buttons |= input::kLeftShoulder;
+    if ((held & input::kRightShoulder) && !hold_shoulders) pad.buttons |= input::kRightShoulder;
     pad.buttons |= MapFaceButtons(controller_layout_, held & input::kA, held & input::kB, held & input::kX,
                                   held & input::kY);
     pad.left_trigger = raw.left_trigger;
@@ -250,23 +361,7 @@ void StreamView::HandleInput(const brls::ControllerState& state)
     // − + A / B / X / Y : le stick droit poussé jusqu'au bord (deux boutons voisins : la diagonale).
     pad = input::PushRightStick(pad, combos.right_x, combos.right_y);
 
-    // Envoi à chaque changement, plus un rappel toutes les 100 ms.
-    const bool changed = !state_sent_ || pad != last_state_;
-    const bool keepalive = now - last_report_at_ >= std::chrono::milliseconds(100);
-    if (!changed && !keepalive)
-        return;
-    if (session_->send_gamepad(pad))
-    {
-        state_sent_ = true;
-        last_state_ = pad;
-        last_report_at_ = now;
-        if (menu_buttons_.OnReportDelivered(pad.buttons & input::kStart, pad.buttons & input::kBack, now))
-            state_sent_ = false;
-    }
-    else
-    {
-        state_sent_ = false;
-    }
+    return pad;
 }
 
 // Tant que le clavier est ouvert, et jusqu'à ce que les boutons qui l'ont ouvert ou
@@ -311,14 +406,8 @@ bool StreamView::UpdateGameKeyboard(const brls::ControllerState& state, std::chr
     if (!captured && !keyboard_.Open())
         return false;
     // Le clavier a la manette : − et les combinaisons repartent de zéro après lui.
-    select_combos_ = {};
-    if ((!state_sent_ || last_state_ != input::GamepadState {} || now - last_report_at_ >= std::chrono::milliseconds(100)) &&
-        session_->send_gamepad({}))
-    {
-        state_sent_ = true;
-        last_state_ = {};
-        last_report_at_ = now;
-    }
+    select_combos_[0] = {};
+    SendController(0, {}, now);
     return true;
 }
 
@@ -436,30 +525,29 @@ void StreamView::draw(NVGcontext* vg, float x, float y, float width, float heigh
     if (!session_)
         return;
 
-    brls::ControllerState state {};
+    if (exiting_) { DrawClosing(vg, x, y, width, height); return; }
+    const auto states = ReadControllers();
     auto* input = brls::Application::getPlatform()->getInputManager();
-    const auto phase_before = session_->phase();
-    if (phase_before == LunaStreamSession::Phase::Streaming || phase_before == LunaStreamSession::Phase::Connecting)
+    brls::ControllerState navigation {};
+    const auto before_phase = session_->phase();
+    if (!game_visible_ || launch_confirm_ || wait_launch_release_ ||
+        before_phase == LunaStreamSession::Phase::Ended || before_phase == LunaStreamSession::Phase::Failed)
+        input->updateUnifiedControllerState(&navigation);
+    const bool suppress = HandleLaunchInput(navigation);
+    if (exiting_) { DrawClosing(vg, x, y, width, height); return; }
+    const auto input_now = std::chrono::steady_clock::now();
+    if (suppress)
     {
-        // En jeu, borealis ajouterait Entrée, Échap et les flèches du clavier aux
-        // boutons A, B et à la croix : ces touches vont déjà au jeu comme touches.
-        for (short i = 0, count = input->getControllersConnectedCount(); i < count; ++i)
-        {
-            brls::ControllerState pad {};
-            input->updateControllerState(&pad, i);
-            for (std::size_t b = 0; b < brls::_BUTTON_MAX; ++b)
-                state.buttons[b] = state.buttons[b] || pad.buttons[b];
-            for (std::size_t a = 0; a < brls::_AXES_MAX; ++a)
-                state.axes[a] = std::clamp(state.axes[a] + pad.axes[a], -1.0f, 1.0f);
-        }
+        for (std::size_t slot = 0; slot < states.size(); ++slot) SendController(slot, {}, input_now);
     }
-    else
+    else if (before_phase == LunaStreamSession::Phase::Streaming ||
+             before_phase == LunaStreamSession::Phase::Connecting)
     {
-        input->updateUnifiedControllerState(&state);
+        HandleInput(states[0]);
+        if (exiting_) { DrawClosing(vg, x, y, width, height); return; }
+        for (std::size_t slot = 1; slot < states.size(); ++slot)
+            SendController(slot, MapController(states[slot], slot, input_now), input_now);
     }
-    HandleInput(state);
-    if (exiting_)
-        return;
     session_->poll();
 
     // Partie terminée (par exemple « Quitter le jeu » dans le jeu) : retour à la bibliothèque.
@@ -469,7 +557,7 @@ void StreamView::draw(NVGcontext* vg, float x, float y, float width, float heigh
     {
         if (ended_at_ == std::chrono::steady_clock::time_point {})
             ended_at_ = now;
-        else if (now - ended_at_ >= kAutoReturnDelay)
+        else if (!launch_confirm_ && now - ended_at_ >= kAutoReturnDelay)
         {
             Exit();
             return;
@@ -626,9 +714,8 @@ void StreamView::DrawStatus(NVGcontext* vg, float x, float y, float width, float
     nvgTextBox(vg, x + width * 0.15f, title_bounds[3] + 18, width * 0.7f,
                  session_->status_text().c_str(), nullptr);
 
-    const std::string hint = Tr(failed || ended ? "B : retour à la bibliothèque"
-                                : phase == LunaStreamSession::Phase::Connecting ? "+ et − (5 s) : quitter"
-                                                                                 : "B : annuler");
+    std::string hint = Tr(failed || ended ? "B : retour à la bibliothèque" : "B : annuler");
+    if (SwapsMenuButtons(controller_layout_) && hint.starts_with("B")) hint[0] = 'A';
     DrawCenteredText(vg, cx, y + height - 40, 18, nvgRGB(130, 134, 145), hint);
 }
 

@@ -3,12 +3,15 @@
 
 #pragma once
 
+#include <array>
 #include <cstdint>
 #include <string>
 #include <vector>
 
 namespace lunanx::input
 {
+
+constexpr std::size_t kMaxGamepads = 4;
 
 // Masque de boutons XInput (manette Xbox 360 / One) : c'est exactement le champ « boutons »
 // des messages manette de Luna (capture navigateur : A = 0x1000, X = 0x4000…).
@@ -93,7 +96,8 @@ constexpr int kWheelNotch = 120;
 class LunaInputEncoder
 {
   public:
-    std::vector<std::uint8_t> EncodeGamepad(const GamepadState& state);
+    std::vector<std::uint8_t> EncodeGamepad(const GamepadState& state, std::size_t slot = 0);
+    static std::vector<std::uint8_t> EncodeGamepadConnection(std::size_t slot, bool connected);
     static std::vector<std::uint8_t> EncodeInputReady();
     static std::vector<std::uint8_t> EncodeKey(const std::string& key, KeyLocation location, bool down);
     static std::vector<std::uint8_t> EncodeMouseButton(int button, bool down);
@@ -109,7 +113,7 @@ class LunaInputEncoder
     static const std::vector<std::string>& RequestedChannels();
 
   private:
-    std::uint32_t sequence_ = 0;
+    std::array<std::uint32_t, kMaxGamepads> sequences_ {};
 };
 
 // The server's pointer mode (inputChannel ServerMessage field 35): in relative
